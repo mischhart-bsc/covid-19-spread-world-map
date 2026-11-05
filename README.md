@@ -1,93 +1,92 @@
-# IVI
+# COVID-19 Spread World Map
 
+An interactive dashboard that shows how COVID-19 spread across the world, from January 2020 to February 2026. Explore cases and deaths on a world map, move through time with a slider, and compare countries on a timeline.
 
+<p>
+  <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Dash-008DE4?logo=plotly&logoColor=white" alt="Dash">
+  <img src="https://img.shields.io/badge/Plotly-3F4F75?logo=plotly&logoColor=white" alt="Plotly">
+  <img src="https://img.shields.io/badge/GeoPandas-139C5A?logo=pandas&logoColor=white" alt="GeoPandas">
+  <img src="https://img.shields.io/badge/Jupyter-F37626?logo=jupyter&logoColor=white" alt="Jupyter">
+</p>
 
-## Getting started
+<p align="center">
+  <img src="screenshots/01_dashboard_overview.png" width="95%" alt="Dashboard showing cases per 100k on a world map for January 2022, with a global timeline below">
+</p>
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+The screenshot shows the Omicron wave in January 2022: the map is coloured by cumulative cases per 100,000 inhabitants, and the dashed line on the timeline marks the selected month.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Features
 
-## Add your files
+| Control | What it does |
+|---|---|
+| **Metric** | Switch between cases per 100k, deaths per 100k, total cases and total deaths. |
+| **Time slider** | Move through 74 months (or the weekly and daily data) and watch the world map change. |
+| **Time resolution** | Month, week or day. Flows (new cases, new deaths) are summed per period, stocks (totals) take the value at the end of the period. |
+| **Timeline** | Shows the global curve or the five hotspot countries of the selected moment. Clicking a point on the timeline jumps the slider to that date. |
+| **Milestones** | Seven key events are marked on the timeline, from the virus identification in December 2019 to the end of the WHO emergency in May 2023. |
+| **Focus country** | Highlights the curve of one country in the timeline. |
+| **Colour vision** | Switches the map to palettes for deuteranopia, protanopia, tritanopia or monochrome viewing. |
+| **Hover** | Shows total and new cases, total and new deaths, and the per-100k values for a country. |
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### Top five hotspot countries
+
+<p align="center">
+  <img src="screenshots/03_top5_timeline.png" width="95%" alt="Timeline of the five countries with the highest cases per 100k at the selected month">
+</p>
+
+The five countries with the highest value are recomputed for the selected month. In January 2022, small countries and territories (Andorra, the Faroe Islands, Gibraltar, San Marino and Slovenia) lead the per-100k ranking. Per-100k values favour small populations, so they are best read next to the total counts.
+
+### Colour-blind-friendly modes
+
+The same map (cases per 100k, July 2022) in the default scale, in a palette for colour vision deficiency (deuteranopia) and in monochrome:
+
+| Default | Deuteranopia | Monochrome |
+|---|---|---|
+| <img src="screenshots/02_colour_default.png" alt="Default colour scale"> | <img src="screenshots/02_colour_deuteranopia.png" alt="Deuteranopia colour scale"> | <img src="screenshots/02_colour_monochrome.png" alt="Monochrome colour scale"> |
+
+The colour-vision modes use Cividis (deuteranopia and protanopia), Viridis (tritanopia) and Greys (monochrome), which are designed to stay readable for the respective forms of colour vision deficiency.
+
+## Data
+
+| Dataset | Used for |
+|---|---|
+| [WHO COVID-19 global daily data](https://data.who.int/dashboards/covid19/data) | New and cumulative cases and deaths per country and day (534,720 rows, 239 country codes, 2020-01-04 to 2026-02-08). |
+| [World Bank total population (SP.POP.TOTL)](https://data.worldbank.org/indicator/SP.POP.TOTL) | Population per country and year, to compute cases and deaths per 100,000 inhabitants. |
+| [Natural Earth, 1:10m Admin 0 countries](https://www.naturalearthdata.com/) | Country list with ISO codes, used to match the WHO data to the map. |
+| `data/country_adj.json` | Lists of neighbouring countries, prepared in the notebook for border-based analysis. |
+
+## Data preparation
+
+- **ISO codes:** The WHO file uses ISO-2 codes, the map uses ISO-3. The notebook translates them through Natural Earth and adds manual overrides for territories such as France, Norway, Kosovo, Mayotte and French Guiana.
+- **Non-country entries:** International conveyances (for example the Diamond Princess) have no map geometry and are left out.
+- **Population:** The World Bank values are matched per country and year. Missing years are filled with the last known population.
+- **Performance:** The data is aggregated once per time resolution and the map frames and timelines are precomputed, so moving the slider only swaps data instead of redrawing the whole figure.
+- **Colour range:** The colour scale of each metric ends at the 99th percentile, so a few extreme values do not wash out the rest of the map.
+
+## Run it yourself
+
+```bash
+pip install -r requirements.txt
+jupyter notebook script.ipynb
+```
+
+Run all cells from the repository root. The last cell starts the dashboard, which you can open at <http://127.0.0.1:8049>.
+
+## Repository structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.fhnw.ch/ds-data-visualization/ivi_gdv_van/mischa-hartmann/ivi.git
-git branch -M main
-git push -uf origin main
+.
+├── script.ipynb          # Data preparation and the Dash application
+├── requirements.txt
+├── screenshots/          # Images used in this README
+└── data/
+    ├── WHO-COVID-19-global-daily-data.csv
+    ├── API_SP.POP.TOTL_DS2_en_csv_v2_61/   # World Bank population
+    ├── ne_10m_admin_0_countries/            # Natural Earth borders
+    └── country_adj.json, country_adj_fullname.json
 ```
 
-## Integrate with your tools
+## Credits
 
-* [Set up project integrations](https://gitlab.fhnw.ch/ds-data-visualization/ivi_gdv_van/mischa-hartmann/ivi/-/settings/integrations)
-
-## Collaborate with your team
-
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Data from the World Health Organization, the World Bank and Natural Earth. Please check the terms of use of each source before reusing the data.

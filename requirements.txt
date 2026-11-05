@@ -1,0 +1,9 @@
+numpy
+pandas
+geopandas
+shapely
+matplotlib
+plotly
+dash
+pycountry
+jupyter
