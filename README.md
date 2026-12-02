@@ -1,6 +1,6 @@
 # COVID-19 Spread World Map
 
-An interactive dashboard that shows how COVID-19 spread across the world, from January 2020 to February 2026. Explore cases and deaths on a world map, move through time with a slider, and compare countries on a timeline.
+A one-page website with an interactive dashboard and explanatory figures that shows how COVID-19 spread across the world, from January 2020 to February 2026. Explore cases and deaths on a world map, move through time with a slider, and compare countries on a timeline.
 
 <p>
   <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python">
@@ -9,6 +9,10 @@ An interactive dashboard that shows how COVID-19 spread across the world, from J
   <img src="https://img.shields.io/badge/GeoPandas-139C5A?logo=pandas&logoColor=white" alt="GeoPandas">
   <img src="https://img.shields.io/badge/Jupyter-F37626?logo=jupyter&logoColor=white" alt="Jupyter">
 </p>
+
+The page has five sections: **Overview** (purpose and headline numbers), **Explore** (map and timeline), **Story** (figures that answer four questions, each with how to read it, the finding and its limit), **Regions** and **Methods** (limitations, glossary, sources).
+
+The screenshots below show an earlier version of the explorer.
 
 <p align="center">
   <img src="screenshots/01_dashboard_overview.png" width="95%" alt="Dashboard showing cases per 100k on a world map for January 2022, with a global timeline below">
@@ -71,38 +75,47 @@ The colour-vision modes use Cividis (deuteranopia and protanopia), Viridis (trit
 - **Performance:** The data is aggregated once per time resolution and the map frames and timelines are precomputed, so moving the slider only swaps data instead of redrawing the whole figure.
 - **Colour range:** The colour scale of each metric ends at the 99th percentile, so a few extreme values do not wash out the rest of the map.
 
-## Analysis in the notebook
+## Analysis
 
-The notebook explains each design decision with an established visualisation principle (Cleveland and McGill, Bertin, Tufte, Brewer, Shneiderman) and tests two questions about spatial spread.
+`notebooks/analysis.ipynb` explains each design decision with an established visualisation principle (Cleveland and McGill, Bertin, Tufte, Brewer, Shneiderman) and tests two questions about spatial spread.
 
 | | |
 |---|---|
-| <img src="screenshots/analysis/fig3_map_snapshots.png" alt="Six map snapshots of weekly incidence"> | <img src="screenshots/analysis/fig4_peak_matrix.png" alt="Heat map of weekly incidence per country, sorted by peak week"> |
+| <img src="app/assets/figures/fig3_map_snapshots.png" alt="Six map snapshots of weekly incidence"> | <img src="app/assets/figures/fig4_peak_matrix.png" alt="Heat map of weekly incidence per country, sorted by peak week"> |
 | **Fig. 3** Small multiples of maps with shared, log-spaced classes. | **Fig. 4** Reordered matrix: countries sorted by peak week. Omicron forms one vertical block. |
-| <img src="screenshots/analysis/fig6_moran.png" alt="Moran's I over time"> | <img src="screenshots/analysis/fig8_cases_deaths.png" alt="Cases versus deaths per 100k"> |
+| <img src="app/assets/figures/fig6_moran.png" alt="Moran's I over time"> | <img src="app/assets/figures/fig8_cases_deaths.png" alt="Cases versus deaths per 100k"> |
 | **Fig. 6** Neighbouring countries have similar incidence (Moran's I far above the random band in 87 % of weeks), although the date of first detection is hardly explained by land borders (p ≈ 0.1). | **Fig. 8** Reported cases and deaths per 100k with population as bubble area; crude fatality ratios mostly reflect testing and reporting. |
 
 ## Run it yourself
 
+Python 3.11 or newer, from the repository root:
+
 ```bash
 pip install -r requirements.txt
-jupyter notebook script.ipynb
+python -m app.main
 ```
 
-Run all cells from the repository root (Python 3.11 or newer). The notebook was tested with pandas 3.0 to 3.1, geopandas 1.1 to 1.2, plotly 6.6 to 7.2 and dash 4.1 to 4.5. The last cell starts the dashboard, which you can open at <http://127.0.0.1:8049>. Set the environment variable `RUN_DASHBOARD=0` to execute the notebook without starting the server.
+Then open <http://127.0.0.1:8049>. Set the environment variable `PORT` to use another port.
+
+```bash
+python scripts/build_figures.py          # after data or figure changes: rebuild the static plots
+python -m unittest discover -s tests     # data and website checks
+jupyter notebook notebooks/analysis.ipynb
+```
 
 ## Repository structure
 
 ```
 .
-├── script.ipynb          # Data audit, analysis figures and the Dash application
+├── src/covid_map/        # data preparation, analysis, static and interactive figures
+├── app/                  # website: layout, callbacks, texts, assets (CSS and static plots)
+├── scripts/              # build_figures.py
+├── notebooks/            # analysis.ipynb, the explained analysis
+├── tests/
+├── screenshots/          # README images of the explorer
+├── data/
 ├── requirements.txt
-├── screenshots/          # Images used in this README (analysis/ holds the notebook figures)
-└── data/
-    ├── WHO-COVID-19-global-daily-data.csv
-    ├── API_SP.POP.TOTL_DS2_en_csv_v2_61/   # World Bank population
-    ├── ne_10m_admin_0_countries/            # Natural Earth borders
-    └── country_adj_fullname.json (used), country_adj.json
+└── environment.yml
 ```
 
 ## Credits
