@@ -68,7 +68,8 @@ def regions(f):
 METHODS = """
 ### How the numbers are built
 - Daily flows are derived from the cumulative WHO series; downward corrections are removed with a running maximum.
-- A week or month without any report is **no data** (grey), never zero.
+- A month or year (in the static figures: a week) without any report is **no data** (grey), never zero.
+- The play button advances one month or year per step, and one week per step in the day view.
 - Rates are per 100,000 inhabitants (World Bank population, Natural Earth estimates where missing). World rates are population-weighted.
 - Hotspot rankings include only countries with at least one million inhabitants unless you switch this off.
 - Neighbours are land borders. Static figures are fixed views and do not follow the controls above.

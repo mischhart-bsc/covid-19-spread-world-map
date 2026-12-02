@@ -1,6 +1,6 @@
 # COVID-19 Spread World Map
 
-A one-page website with an interactive dashboard and explanatory figures that shows how COVID-19 spread across the world, from January 2020 to February 2026. Explore cases and deaths on a world map, move through time with a slider, and compare countries on a timeline.
+A one-page website with an interactive dashboard and explanatory figures that shows how COVID-19 spread across the world, from January 2020 to February 2026. Explore cases and deaths on a world map, play through time or move a slider, and compare countries on a timeline.
 
 <p>
   <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python">
@@ -12,47 +12,36 @@ A one-page website with an interactive dashboard and explanatory figures that sh
 
 The page has five sections: **Overview** (purpose and headline numbers), **Explore** (map and timeline), **Story** (figures that answer four questions, each with how to read it, the finding and its limit), **Regions** and **Methods** (limitations, glossary, sources).
 
-The screenshots below show an earlier version of the explorer.
-
 <p align="center">
-  <img src="screenshots/01_dashboard_overview.png" width="95%" alt="Dashboard showing cases per 100k on a world map for January 2022, with a global timeline below">
+  <img src="screenshots/explorer.jpg" width="85%" alt="Explorer with a cross-shaped metric selector, a triangle for the time resolution, a cross for colour vision, a play button and a world map of cumulative cases per 100k">
 </p>
 
-The screenshot shows the Omicron wave in January 2022: the map is coloured by cumulative cases per 100,000 inhabitants, and the dashed line on the timeline marks the selected month.
+## Controls
 
-## Features
-
-| Control | What it does |
-|---|---|
-| **Metric** | Cumulative or new cases and deaths per 100k, plus total cases and total deaths. |
-| **Time slider** | Move through 74 months (or the weekly and daily data) and watch the world map change. |
-| **Time resolution** | Month, week or day. Flows (new cases, new deaths) are the difference between two period ends of the cumulative series, stocks (totals) take the value at the end of the period. |
-| **Scale** | Linear (colour range ends at the 99th percentile) or logarithmic, for the map and the timeline. |
-| **Timeline** | Shows the population-weighted world curve or the five hotspot countries of the selected moment. Clicking a point on the timeline jumps the slider to that date. |
-| **Hotspot filter** | By default only countries with at least one million inhabitants enter the ranking, because micro-states dominate per-100k rankings. |
-| **Milestones** | Six key events are marked on the timeline, from the WHO emergency in January 2020 to its end in May 2023. |
-| **Focus country** | Select a country in the list or click it on the map. The map zooms to it, outlines it and adds its curve to the timeline. |
-| **Colour vision** | Switches the map to palettes for deuteranopia, protanopia, tritanopia or monochrome viewing. |
-| **No data** | Periods without a WHO report are shown grey and as "no report" in the tooltip, never as zero. |
-| **Hover** | Shows total and new cases, total and new deaths, and the per-100k values for a country. |
-
-### Top five hotspot countries
-
-<p align="center">
-  <img src="screenshots/03_top5_timeline.png" width="95%" alt="Timeline of the five countries with the highest cases per 100k at the selected month">
-</p>
-
-The five countries with the highest value are recomputed for the selected month. The screenshot was taken before the population filter was added and therefore shows micro-states (Andorra, the Faroe Islands, Gibraltar, San Marino) next to Slovenia. With the default filter, only countries above one million inhabitants are ranked; the filter can be switched off.
-
-### Colour-blind-friendly modes
-
-The same map (cases per 100k, July 2022) in the default scale, in a palette for colour vision deficiency (deuteranopia) and in monochrome:
-
-| Default | Deuteranopia | Monochrome |
+| Control | Shape | What it does |
 |---|---|---|
-| <img src="screenshots/02_colour_default.png" alt="Default colour scale"> | <img src="screenshots/02_colour_deuteranopia.png" alt="Deuteranopia colour scale"> | <img src="screenshots/02_colour_monochrome.png" alt="Monochrome colour scale"> |
+| **Metric** | Cross with four arms | New cases, new deaths, cumulative cases or cumulative deaths. The dot and the colour show the selection. |
+| **per 100k / total** | Two-position slider under the cross | Appears for the two cumulative measures. New cases and deaths are always per 100,000 inhabitants. Together this gives six metrics. |
+| **Time resolution** | Triangle | Day, month or year. Flows (new cases, new deaths) are the difference between two period ends of the cumulative series, totals take the value at the end of the period. |
+| **Colour vision** | Cross with a centre | Deuteranopia, protanopia, tritanopia or monochrome palettes. The centre (the starting position) is the default palette. |
+| **Focus country** | Dropdown | Select a country here or click it on the map. The map zooms to it, outlines it and adds its curve to the timeline. |
+| **Scale** | Two-position slider | Linear (default, colour range ends at the 99th percentile) or logarithmic, for the map and the timeline. |
+| **Play** | Button next to the time slider | Steps through time: one month or year per step, one week per step in the day view. Playing from the last date starts at the beginning. |
+| **Timeline** | Dropdown and checkbox | Population-weighted world curve or the five hotspot countries of the selected moment. Clicking a point jumps to that date. By default only countries with at least one million inhabitants are ranked. |
 
-The colour-vision modes use Cividis (deuteranopia and protanopia), Viridis (tritanopia) and Greys (monochrome), which are designed to stay readable for the respective forms of colour vision deficiency.
+The selectors are real buttons, so they can be used with the keyboard. On narrow screens they stack vertically.
+
+- **No data** is grey and shown as "no report" in the tooltip, never as zero.
+- The running month and year are marked as incomplete (the data end on 8 February 2026).
+- Hovering a country shows total and new cases, total and new deaths, and the per-100k values.
+- Six milestones are marked on the timeline, from the WHO emergency in January 2020 to its end in May 2023.
+- Colour vision: Cividis (deuteranopia and protanopia share it), Viridis (tritanopia) and greys (monochrome). The static figures are fixed images and do not follow this selector.
+
+<p align="center">
+  <img src="screenshots/new_cases_hotspots.jpg" width="85%" alt="New cases per 100k in January 2022 on the map, with the timeline of the five hotspot countries">
+</p>
+
+New cases per 100,000 in January 2022, with the five hotspot countries of that month on the timeline.
 
 ## Data
 
@@ -63,13 +52,15 @@ The colour-vision modes use Cividis (deuteranopia and protanopia), Viridis (trit
 | [Natural Earth, 1:10m Admin 0 countries](https://www.naturalearthdata.com/) | Country list with ISO codes, used to match the WHO data to the map. |
 | `data/country_adj_fullname.json` | Lists of neighbouring countries by name, used for the border analysis (arrival order and Moran's I). |
 
+**Not included:** the repository holds no data on vaccinations, testing, hospitalisations or variants. The project therefore cannot say how these relate to cases and deaths.
+
 ## Data preparation
 
 - **Audit first:** From late 2023 almost all countries report only weekly or not at all, and the raw file contains negative corrections. The notebook shows this explicitly and derives all flows from the cumulative series, made monotone with a running maximum.
 - **ISO codes:** The WHO file uses ISO-2 codes, the map uses ISO-3. The notebook translates them through Natural Earth's repaired `*_EH` code columns, which already fix France and Norway, and adds a few manual entries for Kosovo and overseas territories. Namibia's code "NA" is protected from being read as a missing value.
 - **Non-country entries:** International conveyances (for example the Diamond Princess) have no map geometry and are left out.
 - **Population:** World Bank values are matched per country and year, with the last known year carried forward. Where the World Bank has no value (for example Taiwan), the Natural Earth estimate is used. Seven territories without any population are excluded from per-100k values.
-- **No data is not zero:** A week or month without any WHO report is `NaN`, so non-reporting countries turn grey instead of looking healthy.
+- **No data is not zero:** A week, month or year without any WHO report is `NaN`, so non-reporting countries turn grey instead of looking healthy.
 - **World curve:** Global per-100k values are population-weighted, not a sum of country rates.
 - **Neighbours:** Country names from the adjacency file are matched to ISO-3 codes through Natural Earth names, every unmatched name is reported, and the result is checked against known facts (for example the neighbours of Switzerland).
 - **Performance:** The data is aggregated once per time resolution and the map frames and timelines are precomputed, so moving the slider only swaps data instead of redrawing the whole figure.

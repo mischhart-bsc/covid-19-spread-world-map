@@ -49,4 +49,23 @@ HOVER_ROWS = [("Total cases", "total_cases", "{:,.0f}"), ("New cases", "new_case
               ("Total deaths", "total_deaths", "{:,.0f}"), ("New deaths", "new_deaths", "{:,.0f}"),
               ("Cases per 100k", "cases_per_100k", "{:,.0f}"), ("Deaths per 100k", "deaths_per_100k", "{:,.1f}"),
               ("New cases per 100k", "new_cases_per_100k", "{:,.1f}")]
-LEVELS = ["month", "week", "day"]
+LEVELS = ["day", "month", "year"]  # selectable in the explorer (the static figures use weeks)
+
+# Explorer selectors. Wheel arms: (position, value, label).
+MEASURE_ARMS = [("top", "new_cases", "New cases"), ("left", "cum_cases", "Cumulative cases"),
+                ("right", "cum_deaths", "Cumulative deaths"), ("bottom", "new_deaths", "New deaths")]
+VISION_ARMS = [("top", "deuteranopia", "Deuteranopia"), ("left", "protanopia", "Protanopia"),
+               ("right", "tritanopia", "Tritanopia"), ("bottom", "monochrome", "Monochrome")]
+LEVEL_CORNERS = [("top", "day", "Day"), ("left", "month", "Month"), ("right", "year", "Year")]
+PLAY_STEP = {"day": 7, "month": 1, "year": 1}  # slider steps per animation frame
+_METRIC_OF = {
+    ("new_cases", "per100k"): "new_cases_per_100k", ("new_cases", "total"): "new_cases_per_100k",
+    ("new_deaths", "per100k"): "new_deaths_per_100k", ("new_deaths", "total"): "new_deaths_per_100k",
+    ("cum_cases", "per100k"): "cases_per_100k", ("cum_cases", "total"): "total_cases",
+    ("cum_deaths", "per100k"): "deaths_per_100k", ("cum_deaths", "total"): "total_deaths",
+}
+
+
+def metric_key(measure: str, basis: str) -> str:
+    """Wheel arm plus 'per100k'/'total' switch -> metric column. New cases and deaths exist per 100k only."""
+    return _METRIC_OF[(measure, basis)]

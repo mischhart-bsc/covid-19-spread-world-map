@@ -3,12 +3,15 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from dash import Patch
+from plotly.colors import get_colorscale
 
-from .config import (COLOR_MODES, COVID_EVENTS, GRID, HOVER_ROWS, INK, LEVELS, METRICS, MIN_POP_HOTSPOT, MUTED,
-                     REGION_COLORS, SURFACE)
+from .config import (COLOR_MODES, COVID_EVENTS, HOVER_ROWS, INK, LEVELS, METRICS, MIN_POP_HOTSPOT, MUTED,
+                     REGION_COLORS)
 from .style import fmt_big
 
 EVENTS_ISO = [(pd.Timestamp(d), n) for d, n in COVID_EVENTS]
+CLEAR = "rgba(0,0,0,0)"  # charts sit directly on the grey page
+PAGE_GRID = "#d0d3d8"
 LOG_TICKS = {"rate": [0, 1, 10, 100, 1000, 10000, 100000], "count": [0, 10, 1e3, 1e5, 1e7]}
 
 
@@ -23,7 +26,7 @@ def build_global(df: pd.DataFrame) -> pd.DataFrame:
     """Global series. Rates are population-weighted: sum of counts divided by the population of the *contributing* countries."""
     has_pop = df["population"].gt(0)
     g = df.assign(pop_w=df["population"].where(has_pop)).groupby("time", as_index=False).agg(
-        total_cases=("total_cases", "sum"), total_deaths=("total_deaths", "sum"),
+        time_str=("time_str", "first"), total_cases=("total_cases", "sum"), total_deaths=("total_deaths", "sum"),
         new_cases=("new_cases", "sum"), new_deaths=("new_deaths", "sum"))
     pop_cases = df.loc[has_pop].groupby("time")["population"].sum().reindex(g["time"]).to_numpy()
     cum = df.loc[has_pop].groupby("time")[["total_cases", "total_deaths"]].sum().reindex(g["time"])
@@ -33,12 +36,14 @@ def build_global(df: pd.DataFrame) -> pd.DataFrame:
     g["deaths_per_100k"] = cum["total_deaths"].to_numpy() / pop_cases * 1e5
     g["new_cases_per_100k"] = new["new_cases"].to_numpy() / rep * 1e5      # reporting countries only
     g["new_deaths_per_100k"] = new["new_deaths"].to_numpy() / rep * 1e5
-    g["time_str"] = g["time"].dt.strftime("%Y-%m" if len(g) < 100 else "%Y-%m-%d")
     return g
 
 
 def colorscale_for(metric, color_mode):
-    return METRICS[metric]["scale"] if color_mode == "default" else COLOR_MODES[color_mode]["scale"]
+    """Explicit colour stops, never a name: plotly.js defines some named scales reversed (YlOrRd, Greys),
+    so a name sent by a Patch update would not mean the same as in Python."""
+    name = METRICS[metric]["scale"] if color_mode == "default" else COLOR_MODES[color_mode]["scale"]
+    return get_colorscale(name)
 
 
 def transform(values, scale):
@@ -46,13 +51,15 @@ def transform(values, scale):
     return np.log10(1 + np.asarray(values, dtype=float)) if scale == "log" else np.asarray(values, dtype=float)
 
 
-def map_title(metric, ts, scale):
-    note = " · log colour scale" if scale == "log" else ""
-    return f"{METRICS[metric]['label']} · {ts}{note}"
+def map_title(metric, ts, notes=()):
+    """Short first line (fits a phone); remarks go into a small second line."""
+    title = f"{METRICS[metric]['label']} · {ts}"
+    return f"{title}<br><sup>{' · '.join(notes)}</sup>" if notes else title
 
 
 class Explorer:
     def __init__(self, ds):
+        self.end = ds.panel["date"].max()
         self.time_data = {lvl: ds.time_data[lvl].copy() for lvl in LEVELS}
         for lvl in LEVELS:
             self.time_data[lvl]["hover_text"] = make_hover(self.time_data[lvl])
@@ -76,6 +83,23 @@ class Explorer:
             w, h = max(r.maxx - r.minx, 1e-3), max(r.maxy - r.miny, 1e-3)
             self.country_view[iso] = {"lon": float((r.minx + r.maxx) / 2), "lat": float((r.miny + r.maxy) / 2),
                                  "scale": float(np.clip(min(300 / w, 150 / h) * 0.6, 1.0, 40.0))}
+
+    def title_for(self, metric, level, ts, scale):
+        """Map title; the running month or year is marked as incomplete."""
+        notes = [f"data to {self.end:%d %b %Y}"] if level != "day" and ts == self.time_points[level][-1] else []
+        if scale == "log":
+            notes.append("log colour scale")
+        return map_title(metric, ts, notes)
+
+    def plot_x(self, level, times: pd.Series) -> pd.Series:
+        """Years are drawn in the middle of the period they cover, so that they line up with the milestones."""
+        if level != "year":
+            return times
+        ends = (times + pd.DateOffset(years=1)).clip(upper=self.end)
+        return times + (ends - times) / 2
+
+    def date_label(self, level, idx):
+        return self.time_points[level][min(idx or 0, len(self.time_points[level]) - 1)]
 
     def colorbar_for(self, metric, level, scale):
         zmax = self.color_max[(level, metric)]
@@ -109,11 +133,11 @@ class Explorer:
                           marker=dict(line=dict(color=INK, width=2.2))),
         ])
         fig.update_layout(
-            title=dict(text=map_title(metric, ts, scale), x=0.01, font=dict(size=14)),
-            margin=dict(l=0, r=0, t=50, b=70), paper_bgcolor=SURFACE, modebar=dict(orientation="v"), uirevision=str(country or "world"),
+            title=dict(text=self.title_for(metric, level, ts, scale), x=0.01, font=dict(size=14)),
+            margin=dict(l=0, r=0, t=50, b=70), paper_bgcolor=CLEAR, modebar=dict(orientation="v"), uirevision=str(country or "world"),
             geo=dict(showframe=False, showcoastlines=False, showcountries=True, countrycolor="white",
                      showocean=True, oceancolor="#eaf2f8", showland=True, landcolor="#d9dce1",
-                     projection_type="natural earth", bgcolor=SURFACE),
+                     projection_type="natural earth", bgcolor=CLEAR),
         )
         return fig
 
@@ -136,18 +160,20 @@ class Explorer:
         data, names = self.timeline_data(metric, level, mode, ts, min_pop_only)
         ax_type = "log" if scale == "log" else "linear"
         fig = go.Figure()
+        mode_style = "lines+markers" if level == "year" else "lines"
+        date_format = {"day": "%Y-%m-%d", "month": "%Y-%m", "year": "%Y"}[level]
         palette = [REGION_COLORS[k] for k in ("AFR", "EMR", "EUR", "SEAR", "WPR")]  # orange is reserved for the focus country
         for i, nm in enumerate(names):
             d = data[data["name"] == nm]
-            fig.add_scatter(x=d["time"], y=d["value"], name=nm, mode="lines", customdata=d["time_str"],
+            fig.add_scatter(x=self.plot_x(level, d["time"]), y=d["value"], name=nm, mode=mode_style, customdata=d["time_str"],
                             line=dict(width=2.4, color=INK if mode == "global" else palette[i % len(palette)]),
-                            hovertemplate="%{x|%Y-%m-%d}: %{y:,.1f}<extra>" + nm + "</extra>")
+                            hovertemplate="%{x|" + date_format + "}: %{y:,.1f}<extra>" + nm + "</extra>")
         if country is not None:
             c = self.time_data[level][self.time_data[level]["country"] == country]
-            fig.add_scatter(x=c["time"], y=c[metric], name=country, mode="lines", customdata=c["time_str"],
+            fig.add_scatter(x=self.plot_x(level, c["time"]), y=c[metric], name=country, mode=mode_style, customdata=c["time_str"],
                             line=dict(width=3.2, color=REGION_COLORS["AMR"]),
-                            hovertemplate="%{x|%Y-%m-%d}: %{y:,.1f}<extra>" + country + "</extra>")
-        fig.add_vline(x=self.time_of[level][ts], line_width=2, line_dash="dash", line_color=INK)
+                            hovertemplate="%{x|" + date_format + "}: %{y:,.1f}<extra>" + country + "</extra>")
+        fig.add_vline(x=self.plot_x(level, pd.Series([self.time_of[level][ts]])).iloc[0], line_width=2, line_dash="dash", line_color=INK)
         for d, label in EVENTS_ISO:
             fig.add_vline(x=d, line_width=1, line_dash="dot", line_color=MUTED, opacity=0.6)
             fig.add_annotation(x=d, y=1, yref="paper", text=label, showarrow=False, textangle=-90, xanchor="right",
@@ -156,10 +182,10 @@ class Explorer:
                  else "Five hotspot countries" + (f" (≥ {MIN_POP_HOTSPOT // 1_000_000}M inhabitants)" if min_pop_only else ""))
         fig.update_layout(
             title=dict(text=f"{METRICS[metric]['label']}<br><sup>{title}</sup>", x=0.01, font=dict(size=14)),
-            height=340, modebar=dict(orientation="v"), margin=dict(l=55, r=30, t=60, b=40), hovermode="x unified", paper_bgcolor=SURFACE,
-            plot_bgcolor=SURFACE, legend=dict(orientation="h", y=-0.2, x=0), uirevision="timeline",
-            yaxis=dict(type=ax_type, gridcolor=GRID, title=None, rangemode="tozero" if ax_type == "linear" else "normal"),
-            xaxis=dict(gridcolor=GRID),
+            height=340, modebar=dict(orientation="v"), margin=dict(l=55, r=30, t=60, b=40), hovermode="x unified", paper_bgcolor=CLEAR,
+            plot_bgcolor=CLEAR, legend=dict(orientation="h", y=-0.2, x=0), uirevision="timeline",
+            yaxis=dict(type=ax_type, gridcolor=PAGE_GRID, title=None, rangemode="tozero" if ax_type == "linear" else "normal"),
+            xaxis=dict(gridcolor=PAGE_GRID),
         )
         return fig
 
@@ -181,7 +207,7 @@ class Explorer:
         t0["zmin"], t0["zmax"] = cb["zmin"], cb["zmax"]
         t0["colorbar"]["title"]["text"] = METRICS[metric]["label"]
         t0["colorbar"]["tickvals"], t0["colorbar"]["ticktext"] = cb["tickvals"], cb["ticktext"]
-        p["layout"]["title"]["text"] = map_title(metric, ts, scale)
+        p["layout"]["title"]["text"] = self.title_for(metric, level, ts, scale)
         # A new uirevision resets the user's pan/zoom only when the focus country changes; slider moves keep the view.
         p["layout"]["uirevision"] = str(country or "world")
         iso = self.iso_of.get(country)

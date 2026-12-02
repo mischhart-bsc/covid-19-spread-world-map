@@ -1,14 +1,12 @@
 """Page structure: navigation, headline numbers, interactive explorer, story, regions, methods."""
 from dash import dcc, html
 
-from covid_map.config import COLOR_MODES, LEVELS, METRICS, MIN_POP_HOTSPOT
+from covid_map.config import LEVEL_CORNERS, MEASURE_ARMS, MIN_POP_HOTSPOT, VISION_ARMS
 from covid_map.style import fmt_big
 
-from . import content
+from . import content, controls
 
-
-def options(d):
-    return [{"label": v["label"], "value": k} for k, v in d.items()]
+PLAY_INTERVAL_MS = 900
 
 
 def control(label, component, cls="control"):
@@ -53,19 +51,31 @@ def overview(numbers):
 def explorer(ex):
     last = len(ex.time_points["month"]) - 1
     return section("explore", "Explore", [
-        html.P("Pick a measure, move through time, and click a country for detail. Grey means no report, not zero.",
+        html.P("Pick a measure, a time step and a country, then press play. Grey means no report, not zero.",
                className="muted"),
         html.Div([
-            control("Metric", dcc.Dropdown(id="metric", options=options(METRICS), value="cases_per_100k", clearable=False)),
-            control("Time resolution", dcc.Dropdown(id="level", options=[{"label": l.capitalize(), "value": l} for l in LEVELS],
-                                                   value="month", clearable=False)),
+            html.Div([
+                controls.wheel("measure", "Metric", MEASURE_ARMS, "cum_cases"),
+                html.Div(controls.switch("basis", ("per100k", "per 100k"), ("total", "total"), "per100k",
+                                         "Cumulative values: per 100k or total"), id="basis-box", className="basis-box"),
+            ]),
+            controls.triangle("level", "Time resolution", LEVEL_CORNERS, "month"),
+            controls.wheel("color-mode", "Colour vision", VISION_ARMS, "default", center="default"),
+        ], className="selectors"),
+        dcc.Store(id="metric", data="cases_per_100k"),
+        html.Div([
             control("Focus country (or click the map)", dcc.Dropdown(id="country", options=ex.countries, placeholder="Select a country")),
-            control("Colour vision", dcc.Dropdown(id="color-mode", options=options(COLOR_MODES), value="default", clearable=False)),
-            control("Scale", dcc.RadioItems(id="scale", options=[{"label": " Linear", "value": "linear"}, {"label": " Log", "value": "log"}],
-                                            value="linear", inline=True, inputStyle={"marginLeft": "10px"})),
+            html.Div([html.Label("Scale"), controls.switch("scale", ("linear", "Linear"), ("log", "Log"), "linear",
+                                                           "Colour and axis scale: linear or logarithmic")],
+                     className="scale-box"),
         ], className="controls"),
-        dcc.Slider(id="slider", min=0, max=last, step=1, value=last, marks=ex.slider_marks("month"),
-                   tooltip={"placement": "bottom"}, updatemode="drag"),
+        html.Div([
+            html.Button("▶ Play", id="play", n_clicks=0, className="play"),
+            html.Div(dcc.Slider(id="slider", min=0, max=last, step=1, value=last, marks=ex.slider_marks("month"),
+                                updatemode="drag", allow_direct_input=False), className="slider-box"),
+            html.Div(ex.date_label("month", last), id="date-label", className="date-label"),
+        ], className="playbar"),
+        dcc.Interval(id="ticker", interval=PLAY_INTERVAL_MS, disabled=True),
         dcc.Graph(id="map", figure=ex.make_map("cases_per_100k", "month", last, None, "default", "linear"),
                   className="map", config={"displaylogo": False, "scrollZoom": False}),
         html.Div([

@@ -13,8 +13,9 @@ matplotlib.use("Agg")
 import numpy as np  # noqa: E402
 
 from covid_map import analysis, data  # noqa: E402
-from covid_map.config import FIGURE_DIR, LEVELS, METRICS  # noqa: E402
-from covid_map.interactive import Explorer  # noqa: E402
+from covid_map.config import (COLOR_MODES, FIGURE_DIR, LEVELS, MEASURE_ARMS, METRICS, VISION_ARMS,  # noqa: E402
+                              metric_key)
+from covid_map.interactive import Explorer, colorscale_for  # noqa: E402
 
 
 class ProjectTest(unittest.TestCase):
@@ -24,7 +25,7 @@ class ProjectTest(unittest.TestCase):
         cls.explorer = Explorer(cls.ds)
 
     def test_table_sizes(self):
-        self.assertEqual({k: len(v) for k, v in self.ds.time_data.items()}, {"month": 17316, "week": 74646, "day": 521352})
+        self.assertEqual({k: len(v) for k, v in self.ds.time_data.items()}, {"month": 17316, "week": 74646, "day": 521352, "year": 1638})
 
     def test_borders(self):
         b = self.ds.borders
@@ -60,10 +61,47 @@ class ProjectTest(unittest.TestCase):
                     ex.make_timeline(metric, level, i, "top", "Switzerland", "linear", True)
                     ex.make_timeline(metric, level, i, "global", None, "log", False)
 
+    def test_selectors_reach_every_metric_and_colour_mode(self):
+        reached = {metric_key(value, basis) for _, value, _ in MEASURE_ARMS for basis in ("per100k", "total")}
+        self.assertEqual(reached, set(METRICS))
+        self.assertEqual({v for _, v, _ in VISION_ARMS} | {"default"}, set(COLOR_MODES))
+
+    def test_year_totals_equal_the_final_cumulative_counts(self):
+        year = self.ds.time_data["year"]
+        last = self.ds.panel.sort_values("date").groupby("iso3")["total_cases"].last().sum()
+        self.assertEqual(year["new_cases"].sum(), last)
+
+    def test_colour_scales_run_from_light_to_dark(self):
+        def brightness(colour):
+            if colour.startswith("#"):
+                r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
+            else:
+                r, g, b = (float(v) for v in colour[colour.index("(") + 1:-1].split(",")[:3])
+            return 0.299 * r + 0.587 * g + 0.114 * b
+
+        for metric in METRICS:
+            for mode in ("default", "monochrome"):
+                with self.subTest(metric=metric, mode=mode):
+                    stops = colorscale_for(metric, mode)
+                    self.assertIsInstance(stops, list)  # a name would be interpreted by the browser
+                    self.assertGreater(brightness(stops[0][1]), brightness(stops[-1][1]))
+
+    def test_play(self):
+        from app.callbacks import next_frame, play_button
+
+        self.assertEqual(play_button(True, 73, 73), (False, 0))     # play at the end starts over
+        self.assertEqual(play_button(True, 10, 73), (False, None))  # play in the middle continues
+        self.assertEqual(play_button(False, 10, 73), (True, None))  # pause
+        self.assertEqual(next_frame(10, 73, "month"), 11)
+        self.assertEqual(next_frame(10, 2227, "day"), 17)
+        self.assertEqual(next_frame(6, 6, "year"), 6)
+
     def test_website_has_all_sections_and_figures(self):
         from app.main import create_app
 
         layout = str(create_app().layout)
+        for control_id in ("measure", "level", "color-mode", "scale", "basis", "country", "play", "slider"):
+            self.assertIn(f"id='{control_id}'", layout)
         for anchor in ("overview", "explore", "story", "regions", "methods"):
             self.assertIn(f"id='{anchor}'", layout)
         for png in sorted(FIGURE_DIR.glob("*.png")):

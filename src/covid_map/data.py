@@ -10,15 +10,17 @@ from .config import DATA
 
 
 def aggregate(df: pd.DataFrame, level: str) -> pd.DataFrame:
-    """Aggregate the daily panel to 'day', 'week' (Mon–Sun) or 'month'."""
+    """Aggregate the daily panel to 'day', 'week' (Mon–Sun), 'month' or 'year'."""
     if level == "day":
         key = df["date"]
     elif level == "week":
         key = df["date"].dt.to_period("W-SUN").dt.start_time
     elif level == "month":
         key = df["date"].dt.to_period("M").dt.to_timestamp()
+    elif level == "year":
+        key = df["date"].dt.to_period("Y").dt.to_timestamp()
     else:
-        raise ValueError("level must be 'day', 'week' or 'month'")
+        raise ValueError("level must be 'day', 'week', 'month' or 'year'")
 
     out = (
         df.assign(time=key)
@@ -35,13 +37,13 @@ def aggregate(df: pd.DataFrame, level: str) -> pd.DataFrame:
     rate_cols = {"total_cases": "cases_per_100k", "total_deaths": "deaths_per_100k",
                  "new_cases": "new_cases_per_100k", "new_deaths": "new_deaths_per_100k"}
     # A period without any WHO report is "no data", not "zero new cases". At day level this would blank out
-    # most days after 2023 (weekly reporting), so the rule applies to week and month only.
+    # most days after 2023 (weekly reporting), so the rule applies to week, month and year only.
     if level != "day":
         silent = (out["n_reports"] == 0) & (out["total_cases"] > 0)
         out.loc[silent, ["new_cases", "new_deaths"]] = np.nan
     for col, rate in rate_cols.items():
         out[rate] = out[col] / pop * 1e5
-    out["time_str"] = out["time"].dt.strftime("%Y-%m" if level == "month" else "%Y-%m-%d")
+    out["time_str"] = out["time"].dt.strftime({"month": "%Y-%m", "year": "%Y"}.get(level, "%Y-%m-%d"))
     return out.sort_values(["time", "iso3"]).reset_index(drop=True)
 
 
@@ -136,7 +138,7 @@ def load_dataset(verbose: bool = False) -> SimpleNamespace:
     panel["who_region"] = panel["iso3"].map(region_of)
     panel["reported"] = covid["who_new_cases"].notna().astype(int)  # 1 on days with an actual WHO report
 
-    time_data = {lvl: aggregate(panel, lvl) for lvl in ["month", "week", "day"]}
+    time_data = {lvl: aggregate(panel, lvl) for lvl in ["month", "week", "day", "year"]}
     for lvl, d in time_data.items():
         log(f"{lvl:>5}: {len(d):>7,} rows, {d['time'].nunique():>5,} periods")
 
