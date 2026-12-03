@@ -18,6 +18,8 @@ The page has five sections: **Overview** (purpose and headline numbers), **Explo
 
 ## Controls
 
+The page uses a dark grey theme; the cards with the static figures stay white.
+
 | Control | Shape | What it does |
 |---|---|---|
 | **Metric** | Cross with four arms | New cases, new deaths, cumulative cases or cumulative deaths. The dot and the colour show the selection. |

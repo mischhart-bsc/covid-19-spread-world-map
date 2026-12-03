@@ -18,6 +18,12 @@ REGION_COLORS = {  # validated categorical order: blue, orange, aqua, magenta, v
 MAP_CMAP = "YlOrRd"
 OCEAN = "#aecbe0"  # interactive map: clearly apart from pale values and the grey "no data" land
 
+# The website is dark grey; the static figures and their cards stay on white.
+WEB_INK, WEB_MUTED, WEB_GRID, WEB_PANEL = "#eceef1", "#b0b5be", "#464a52", "#363940"
+# World / hotspot / focus line colours stepped for the dark surface
+WEB_HOTSPOTS = ["#4d9bf0", "#25b88a", "#a99cf5", "#e57fa9", "#3fc13f"]
+WEB_FOCUS = "#f08a4b"
+
 # Milestones used as annotations (Shneiderman: context for the viewer).
 COVID_EVENTS = [
     ("2020-01-30", "WHO emergency"), ("2020-03-11", "Pandemic declared"),

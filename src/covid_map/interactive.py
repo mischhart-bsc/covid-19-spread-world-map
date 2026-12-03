@@ -17,24 +17,22 @@ import plotly.graph_objects as go
 from dash import Patch
 from plotly.colors import get_colorscale
 
-from .config import (COLOR_MODES, COVID_EVENTS, HOVER_ROWS, INK, LEVELS, METRICS, MIN_POP_HOTSPOT, MUTED, OCEAN,
-                     REGION_COLORS)
+from .config import (COLOR_MODES, COVID_EVENTS, HOVER_ROWS, INK, LEVELS, METRICS, MIN_POP_HOTSPOT, OCEAN, WEB_FOCUS,
+                     WEB_GRID, WEB_HOTSPOTS, WEB_INK, WEB_MUTED, WEB_PANEL)
 from .style import fmt_big
 
 CLEAR = "rgba(0,0,0,0)"  # charts sit directly on the grey page
 NO_DATA = "#d9dce1"      # same grey as the land
 NO_DATA_SHARE = 0.02     # part of the colour scale reserved below zero
-PAGE_GRID = "#d0d3d8"
+HOVER_BOX = dict(bgcolor=WEB_PANEL, bordercolor=WEB_GRID, font=dict(color=WEB_INK))
 LOG_TICKS = {"rate": [0, 1, 10, 100, 1000, 10000, 100000], "count": [0, 10, 1e3, 1e5, 1e7]}
 DAY_MS = 86_400_000
-# orange is reserved for the focus country
-HOTSPOT_COLORS = [REGION_COLORS[k] for k in ("AFR", "EMR", "EUR", "SEAR", "WPR")]
 
 # Milestones never change, so their lines and labels are built once.
 EVENT_LINES = [dict(type="line", xref="x", yref="y domain", x0=d, x1=d, y0=0, y1=1, opacity=0.6,
-                    line=dict(width=1, dash="dot", color=MUTED)) for d, _ in COVID_EVENTS]
+                    line=dict(width=1, dash="dot", color=WEB_MUTED)) for d, _ in COVID_EVENTS]
 EVENT_LABELS = [dict(x=d, y=1, yref="paper", text=label, showarrow=False, textangle=-90, xanchor="right",
-                     yanchor="top", font=dict(size=9, color=MUTED)) for d, label in COVID_EVENTS]
+                     yanchor="top", font=dict(size=9, color=WEB_MUTED)) for d, label in COVID_EVENTS]
 
 
 def build_global(df: pd.DataFrame) -> pd.DataFrame:
@@ -195,7 +193,8 @@ class Explorer:
         ])
         fig.update_layout(
             title=dict(text=self.title_for(metric, level, self.time_points[level][idx], scale), x=0.01, font=dict(size=14)),
-            margin=dict(l=0, r=0, t=50, b=70), paper_bgcolor=CLEAR, modebar=dict(orientation="v"),
+            margin=dict(l=0, r=0, t=50, b=70), paper_bgcolor=CLEAR, font=dict(color=WEB_INK),
+            modebar=dict(orientation="v", bgcolor=CLEAR, color=WEB_MUTED, activecolor=WEB_INK),
             uirevision=str(country or "world"),
             geo=dict(showframe=False, showcoastlines=False, showcountries=True, countrycolor="white",
                      showocean=True, oceancolor=OCEAN, showland=True, landcolor=NO_DATA,
@@ -265,27 +264,28 @@ class Explorer:
 
     def make_timeline(self, metric, level, idx, mode, country, scale, min_pop_only):
         if mode == "global":
-            traces = [self._trace(level, self.world_series[level][metric].to_numpy(), "World", INK, 2.4)]
+            traces = [self._trace(level, self.world_series[level][metric].to_numpy(), "World", WEB_INK, 2.4)]
             title = "World (population-weighted)"
         else:
-            traces = [self._trace(level, self.cube[level][metric][:, self.column_of[name]], name, HOTSPOT_COLORS[i], 2.4)
+            traces = [self._trace(level, self.cube[level][metric][:, self.column_of[name]], name, WEB_HOTSPOTS[i], 2.4)
                       for i, name in enumerate(self.top_names(metric, level, idx, min_pop_only))]
             title = "Five hotspot countries" + (f" (≥ {MIN_POP_HOTSPOT // 1_000_000}M inhabitants)" if min_pop_only else "")
         if country is not None:
             traces.append(self._trace(level, self.cube[level][metric][:, self.column_of[country]], country,
-                                      REGION_COLORS["AMR"], 3.2))
+                                      WEB_FOCUS, 3.2))
 
         ax_type = "log" if scale == "log" else "linear"
         at = self.x[level][self.clamp(level, idx)]
         cursor = dict(type="line", xref="x", yref="y domain", x0=at, x1=at, y0=0, y1=1,
-                      line=dict(width=2, dash="dash", color=INK))
+                      line=dict(width=2, dash="dash", color=WEB_INK))
         return go.Figure(data=traces, layout=dict(
             title=dict(text=f"{METRICS[metric]['label']}<br><sup>{title}</sup>", x=0.01, font=dict(size=14)),
             shapes=[cursor, *EVENT_LINES], annotations=EVENT_LABELS,  # the cursor must stay first, see controls.js
-            height=340, modebar=dict(orientation="v"), margin=dict(l=55, r=30, t=60, b=40), hovermode="x unified",
+            height=340, font=dict(color=WEB_INK), hoverlabel=HOVER_BOX,
+            modebar=dict(orientation="v", bgcolor=CLEAR, color=WEB_MUTED, activecolor=WEB_INK), margin=dict(l=55, r=30, t=60, b=40), hovermode="x unified",
             paper_bgcolor=CLEAR, plot_bgcolor=CLEAR, legend=dict(orientation="h", y=-0.2, x=0), uirevision="timeline",
-            yaxis=dict(type=ax_type, gridcolor=PAGE_GRID, rangemode="tozero" if ax_type == "linear" else "normal"),
-            xaxis=dict(type="date", gridcolor=PAGE_GRID),
+            yaxis=dict(type=ax_type, gridcolor=WEB_GRID, zerolinecolor=WEB_GRID, rangemode="tozero" if ax_type == "linear" else "normal"),
+            xaxis=dict(type="date", gridcolor=WEB_GRID),
         ))
 
     def timeline_update(self, previous_key, metric, level, idx, mode, country, scale, min_pop_only):
