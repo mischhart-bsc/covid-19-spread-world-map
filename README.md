@@ -63,7 +63,7 @@ New cases per 100,000 in January 2022, with the five hotspot countries of that m
 - **No data is not zero:** A week, month or year without any WHO report is `NaN`, so non-reporting countries turn grey instead of looking healthy.
 - **World curve:** Global per-100k values are population-weighted, not a sum of country rates.
 - **Neighbours:** Country names from the adjacency file are matched to ISO-3 codes through Natural Earth names, every unmatched name is reported, and the result is checked against known facts (for example the neighbours of Switzerland).
-- **Performance:** The data is aggregated once per time resolution and the map frames and timelines are precomputed, so moving the slider only swaps data instead of redrawing the whole figure.
+- **Performance:** The data is aggregated once per time resolution and kept as time-by-country matrices, so a frame or a country curve is a single array slice. Hover texts are formatted only for the frames shown. A time step sends only new map values: the browser repaints the countries and moves the timeline cursor without redrawing either chart, and the curves are rebuilt only when they change. Playback advances every half second and waits if the map is not drawn yet.
 - **Colour range:** The colour scale of each metric ends at the 99th percentile, so a few extreme values do not wash out the rest of the map.
 
 ## Analysis

@@ -1,12 +1,12 @@
 """Page structure: navigation, headline numbers, interactive explorer, story, regions, methods."""
 from dash import dcc, html
 
-from covid_map.config import LEVEL_CORNERS, MEASURE_ARMS, MIN_POP_HOTSPOT, VISION_ARMS
+from covid_map.config import LEVEL_CORNERS, MEASURE_ARMS, MIN_POP_HOTSPOT, PLAY_STEP, VISION_ARMS
 from covid_map.style import fmt_big
 
 from . import content, controls
 
-PLAY_INTERVAL_MS = 900
+PLAY_INTERVAL_MS = 500  # time per playback frame
 
 
 def control(label, component, cls="control"):
@@ -63,6 +63,15 @@ def explorer(ex):
             controls.wheel("color-mode", "Colour vision", VISION_ARMS, "default", center="default"),
         ], className="selectors"),
         dcc.Store(id="metric", data="cases_per_100k"),
+        dcc.Store(id="view-level", data="month"),
+        dcc.Store(id="map-key"),       # what the map currently shows, apart from the time
+        dcc.Store(id="timeline-key"),  # the same for the timeline curves
+        dcc.Store(id="time-labels", data=ex.time_points),
+        dcc.Store(id="time-x", data=ex.x),  # cursor positions
+        dcc.Store(id="cursor-at"),
+        dcc.Store(id="map-frame"),  # values of the current time step, painted by the browser
+        dcc.Store(id="painted"),
+        dcc.Store(id="play-steps", data=PLAY_STEP),
         html.Div([
             control("Focus country (or click the map)", dcc.Dropdown(id="country", options=ex.countries, placeholder="Select a country")),
             html.Div([html.Label("Scale"), controls.switch("scale", ("linear", "Linear"), ("log", "Log"), "linear",

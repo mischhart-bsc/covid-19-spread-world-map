@@ -1,7 +1,7 @@
 """Wiring between the controls and the Explorer."""
-from dash import Input, Output, State, no_update
+from dash import ClientsideFunction, Input, Output, State, no_update
 
-from covid_map.config import LEVEL_CORNERS, MEASURE_ARMS, PLAY_STEP, VISION_ARMS, metric_key
+from covid_map.config import LEVEL_CORNERS, MEASURE_ARMS, VISION_ARMS, metric_key
 
 from . import controls
 
@@ -11,10 +11,6 @@ def play_button(paused, value, maximum):
     if not paused:
         return True, None
     return False, 0 if value >= maximum else None
-
-
-def next_frame(value, maximum, level):
-    return min(value + PLAY_STEP[level], maximum)
 
 
 def register(app, ex):
@@ -30,10 +26,11 @@ def register(app, ex):
         # The per 100k / total switch only applies to cumulative counts.
         return metric_key(measure, basis), "basis-box" if measure.startswith("cum_") else "basis-box is-hidden"
 
-    @app.callback(Output("slider", "max"), Output("slider", "value"), Output("slider", "marks"),
+    # "view-level" changes together with the slider range, so map and timeline are computed once, not twice.
+    @app.callback(Output("slider", "max"), Output("slider", "value"), Output("slider", "marks"), Output("view-level", "data"),
                   Output("ticker", "disabled", allow_duplicate=True), Input("level", "data"), prevent_initial_call=True)
     def on_level(level):
-        return *ex.slider_range(level), True
+        return *ex.slider_range(level), level, True
 
     @app.callback(Output("ticker", "disabled"), Output("slider", "value", allow_duplicate=True), Input("play", "n_clicks"),
                   State("ticker", "disabled"), State("slider", "value"), State("slider", "max"), prevent_initial_call=True)
@@ -41,30 +38,42 @@ def register(app, ex):
         paused, start = play_button(paused, value, maximum)
         return paused, no_update if start is None else start
 
-    @app.callback(Output("slider", "value", allow_duplicate=True), Output("ticker", "disabled", allow_duplicate=True),
-                  Input("ticker", "n_intervals"), State("slider", "value"), State("slider", "max"), State("level", "data"),
-                  prevent_initial_call=True)
-    def on_tick(_, value, maximum, level):
-        frame = next_frame(value, maximum, level)
-        return frame, True if frame >= maximum else no_update
+    # Per-frame work that needs no data stays in the browser (assets/controls.js): no server round trip.
+    app.clientside_callback(
+        ClientsideFunction(namespace="controls", function_name="tick"),
+        Output("slider", "value", allow_duplicate=True), Output("ticker", "disabled", allow_duplicate=True),
+        Input("ticker", "n_intervals"), State("slider", "value"), State("slider", "max"), State("view-level", "data"),
+        State("play-steps", "data"), State("time-labels", "data"), prevent_initial_call=True)
+    # Moving the dashed line is much cheaper than sending and redrawing the timeline.
+    app.clientside_callback(
+        ClientsideFunction(namespace="controls", function_name="cursor"),
+        Output("cursor-at", "data"), Input("slider", "value"), Input("timeline", "figure"),
+        State("view-level", "data"), State("time-x", "data"))
+    app.clientside_callback(
+        ClientsideFunction(namespace="controls", function_name="dateLabel"),
+        Output("date-label", "children"), Input("slider", "value"), Input("view-level", "data"), State("time-labels", "data"))
 
     @app.callback(Output("play", "children"), Input("ticker", "disabled"))
     def on_play_state(paused):
         return "▶ Play" if paused else "❚❚ Pause"
 
-    @app.callback(Output("date-label", "children"), Input("slider", "value"), Input("level", "data"))
-    def on_date(idx, level):
-        return ex.date_label(level, idx)
+    @app.callback(Output("map", "figure"), Output("map-frame", "data"), Output("map-key", "data"),
+                  Input("metric", "data"), Input("country", "value"), Input("color-mode", "data"),
+                  Input("view-level", "data"), Input("scale", "data"), Input("slider", "value"), State("map-key", "data"))
+    def on_map(metric, country, color_mode, level, scale, idx, previous):
+        update = ex.map_update(previous, metric, country, color_mode, level, scale, idx)
+        return tuple(no_update if part is None else part for part in update)
 
-    @app.callback(Output("map", "figure"), Input("metric", "data"), Input("country", "value"), Input("color-mode", "data"),
-                  Input("level", "data"), Input("scale", "data"), Input("slider", "value"))
-    def on_map(metric, country, color_mode, level, scale, idx):
-        return ex.map_patch(metric, country, color_mode, level, scale, idx)
+    app.clientside_callback(ClientsideFunction(namespace="controls", function_name="paint"),
+                            Output("painted", "data"), Input("map-frame", "data"), prevent_initial_call=True)
 
-    @app.callback(Output("timeline", "figure"), Input("metric", "data"), Input("country", "value"), Input("level", "data"),
-                  Input("timeline-mode", "value"), Input("scale", "data"), Input("min-pop", "value"), Input("slider", "value"))
-    def on_timeline(metric, country, level, mode, scale, min_pop, idx):
-        return ex.make_timeline(metric, level, idx or 0, mode, country, scale, bool(min_pop))
+    @app.callback(Output("timeline", "figure"), Output("timeline-key", "data"),
+                  Input("metric", "data"), Input("country", "value"), Input("view-level", "data"),
+                  Input("timeline-mode", "value"), Input("scale", "data"), Input("min-pop", "value"), Input("slider", "value"),
+                  State("timeline-key", "data"))
+    def on_timeline(metric, country, level, mode, scale, min_pop, idx, previous):
+        figure, key = ex.timeline_update(previous, metric, level, idx, mode, country, scale, bool(min_pop))
+        return (no_update, no_update) if key is None else (figure, key)
 
     @app.callback(Output("country", "value"), Input("map", "clickData"), State("country", "value"), prevent_initial_call=True)
     def on_map_click(click, current):
@@ -73,10 +82,7 @@ def register(app, ex):
         name = ex.country_of.get(click["points"][0].get("location"))
         return None if name == current else name  # clicking the focused country again clears the focus
 
-    @app.callback(Output("slider", "value", allow_duplicate=True), Input("timeline", "clickData"), State("level", "data"),
-                  prevent_initial_call=True)
-    def on_timeline_click(click, level):
-        if not click:
-            return no_update
-        ts = click["points"][0].get("customdata")
-        return ex.time_points[level].index(ts) if ts in ex.time_points[level] else no_update
+    @app.callback(Output("slider", "value", allow_duplicate=True), Input("timeline", "clickData"), prevent_initial_call=True)
+    def on_timeline_click(click):
+        # every curve has one point per slider position, in order
+        return click["points"][0].get("pointIndex", no_update) if click else no_update

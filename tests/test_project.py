@@ -71,6 +71,22 @@ class ProjectTest(unittest.TestCase):
         last = self.ds.panel.sort_values("date").groupby("iso3")["total_cases"].last().sum()
         self.assertEqual(year["new_cases"].sum(), last)
 
+    def test_no_data_is_a_grey_step_that_zero_cannot_reach(self):
+        ex = self.explorer
+        level, metric = "month", "new_cases_per_100k"
+        idx = len(ex.time_points[level]) - 5  # many countries no longer report
+        for scale in ("linear", "log"):
+            cb = ex.colorbar_for(metric, level, scale)
+            z = np.array(ex.frame_z(metric, level, idx, scale))
+            missing = np.isnan(ex.cube[level][metric][idx])
+            self.assertGreater(missing.sum(), 0)
+            self.assertFalse(np.isnan(z).any())          # every country is drawn
+            np.testing.assert_allclose(z[missing], cb["zmin"])
+            self.assertTrue((z[~missing] >= 0).all())
+            stops = colorscale_for(metric, "default")
+            grey_end = max(p for p, colour in stops if colour == "#d9dce1")
+            self.assertLess(grey_end, (0 - cb["zmin"]) / (cb["zmax"] - cb["zmin"]))
+
     def test_colour_scales_run_from_light_to_dark(self):
         def brightness(colour):
             if colour.startswith("#"):
@@ -84,17 +100,57 @@ class ProjectTest(unittest.TestCase):
                 with self.subTest(metric=metric, mode=mode):
                     stops = colorscale_for(metric, mode)
                     self.assertIsInstance(stops, list)  # a name would be interpreted by the browser
-                    self.assertGreater(brightness(stops[0][1]), brightness(stops[-1][1]))
+                    self.assertGreater(brightness(stops[2][1]), brightness(stops[-1][1]))  # [0], [1]: no data
+
+    def test_matrices_hold_the_table_values(self):
+        ex = self.explorer
+        for level in LEVELS:
+            table = self.ds.time_data[level]
+            i = len(ex.time_points[level]) // 2
+            frame = table[table["time_str"] == ex.time_points[level][i]]
+            swiss = table[table["iso3"] == "CHE"]
+            for metric in METRICS:
+                with self.subTest(level=level, metric=metric):
+                    np.testing.assert_array_equal(ex.cube[level][metric][i], frame[metric].to_numpy(dtype=float))
+                    # point n of a timeline curve is slider position n
+                    np.testing.assert_array_equal(ex.cube[level][metric][:, ex.column_of["Switzerland"]],
+                                                  swiss[metric].to_numpy(dtype=float))
+
+    def test_a_time_step_sends_only_what_changed(self):
+        ex = self.explorer
+
+        def changed(patch):
+            return {tuple(op["location"]) for op in patch.to_plotly_json()["operations"]}
+
+        _, _, key = ex.map_update(None, "cases_per_100k", None, "default", "month", "linear", 10)
+        patch, frame, new_key = ex.map_update(key, "cases_per_100k", None, "default", "month", "linear", 11)
+        self.assertEqual((patch, new_key), (None, None))
+        self.assertEqual(set(frame), {"z", "customdata", "title"})
+        patch, frame, new_key = ex.map_update(key, "cases_per_100k", None, "monochrome", "month", "linear", 11)
+        self.assertIn(("data", 0, "colorscale"), changed(patch))
+        self.assertIsNone(frame)
+        self.assertIsNotNone(new_key)
+
+        _, key = ex.timeline_update(None, "cases_per_100k", "month", 10, "global", None, "linear", True)
+        # nothing is sent for the timeline: the browser only moves the cursor, which must be the first shape
+        self.assertEqual(ex.timeline_update(key, "cases_per_100k", "month", 11, "global", None, "linear", True), (None, None))
+        figure = ex.make_timeline("cases_per_100k", "month", 11, "global", None, "linear", True)
+        self.assertEqual(figure.layout.shapes[0].x0, ex.x["month"][11])
+
+        # hotspot curves are rebuilt exactly when the set of countries changes
+        key = None
+        for i in range(20, 32):
+            _, new_key = ex.timeline_update(key, "new_cases_per_100k", "month", i, "top", None, "linear", True)
+            names = ex.top_names("new_cases_per_100k", "month", i, True)
+            self.assertEqual(new_key is None, key is not None and key[-1] == names)
+            key = new_key or key
 
     def test_play(self):
-        from app.callbacks import next_frame, play_button
+        from app.callbacks import play_button
 
         self.assertEqual(play_button(True, 73, 73), (False, 0))     # play at the end starts over
         self.assertEqual(play_button(True, 10, 73), (False, None))  # play in the middle continues
         self.assertEqual(play_button(False, 10, 73), (True, None))  # pause
-        self.assertEqual(next_frame(10, 73, "month"), 11)
-        self.assertEqual(next_frame(10, 2227, "day"), 17)
-        self.assertEqual(next_frame(6, 6, "year"), 6)
 
     def test_website_has_all_sections_and_figures(self):
         from app.main import create_app

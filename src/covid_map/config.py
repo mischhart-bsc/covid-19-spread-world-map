@@ -16,6 +16,7 @@ REGION_COLORS = {  # validated categorical order: blue, orange, aqua, magenta, v
     "EUR": "#6250d6", "SEAR": "#e87ba4", "WPR": "#008300",
 }
 MAP_CMAP = "YlOrRd"
+OCEAN = "#aecbe0"  # interactive map: clearly apart from pale values and the grey "no data" land
 
 # Milestones used as annotations (Shneiderman: context for the viewer).
 COVID_EVENTS = [
