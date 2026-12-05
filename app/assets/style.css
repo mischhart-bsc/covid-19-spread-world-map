@@ -92,11 +92,12 @@ footer { max-width: 1240px; margin: 0 auto; padding: 18px 20px 32px; color: var(
 .wheel .body::before, .wheel .body::after { content: ""; position: absolute; border-radius: 19px; background: var(--fill); transition: background 0.25s; }
 .wheel .body::before { left: 93px; top: 91px; width: 114px; height: 38px; }
 .wheel .body::after { left: 131px; top: 53px; width: 38px; height: 114px; }
-/* the triangle: a rounded SVG mask filled with the selected tone */
+/* the triangle: a rounded SVG mask filled with the selected tone, as tall as the plus (114px); all
+   three angles are 60 degrees, which makes it 128px wide */
 .triangle .body {
-  position: absolute; left: 65px; top: 44px; width: 170px; height: 136px; background: var(--fill); transition: background 0.25s;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 136'%3E%3Cpath d='M85 14 L156 122 L14 122 Z' stroke='black' stroke-width='26' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 136'%3E%3Cpath d='M85 14 L156 122 L14 122 Z' stroke='black' stroke-width='26' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  position: absolute; left: 86px; top: 53px; width: 128px; height: 114px; background: var(--fill); transition: background 0.25s;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 114'%3E%3Cpath d='M64 13 L114.8 101 L13.2 101 Z' stroke='black' stroke-width='26' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 114'%3E%3Cpath d='M64 13 L114.8 101 L13.2 101 Z' stroke='black' stroke-width='26' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 /* the dot marks the selection */
@@ -107,9 +108,9 @@ footer { max-width: 1240px; margin: 0 auto; padding: 18px 20px 32px; color: var(
 .wheel.at-bottom .dot { left: 150px; top: 148px; }
 .wheel.at-left .dot { left: 112px; top: 110px; }
 .wheel.at-right .dot { left: 188px; top: 110px; }
-.triangle.at-top .dot { left: 150px; top: 78px; }
-.triangle.at-left .dot { left: 100px; top: 158px; }
-.triangle.at-right .dot { left: 200px; top: 158px; }
+.triangle.at-top .dot { left: 150px; top: 74px; }
+.triangle.at-left .dot { left: 106px; top: 150px; }
+.triangle.at-right .dot { left: 194px; top: 150px; }
 
 .arm, .hub { position: absolute; display: flex; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
   font: inherit; font-size: 1rem; line-height: 1.2; border-radius: 10px; z-index: 1; }
@@ -126,9 +127,9 @@ footer { max-width: 1240px; margin: 0 auto; padding: 18px 20px 32px; color: var(
 .wheel .arm-right { left: 170px; top: 78px; width: 130px; height: 64px; align-items: center; justify-content: flex-end; text-align: left; }
 .wheel .arm-left span, .wheel .arm-right span { width: 88px; }
 .hub { left: 132px; top: 92px; width: 36px; height: 36px; border-radius: 50%; }
-.triangle .arm-top { left: 90px; top: 0; width: 120px; height: 108px; justify-content: center; padding-top: 18px; }
-.triangle .arm-left { left: 0; top: 110px; width: 150px; height: 110px; justify-content: center; align-items: flex-end; padding: 0 70px 8px 0; }
-.triangle .arm-right { left: 150px; top: 110px; width: 150px; height: 110px; justify-content: center; align-items: flex-end; padding: 0 0 8px 70px; }
+.triangle .arm-top { left: 90px; top: 0; width: 120px; height: 90px; justify-content: center; padding-top: 20px; }
+.triangle .arm-left { left: 20px; top: 130px; width: 130px; height: 90px; justify-content: center; align-items: flex-end; padding-bottom: 20px; }
+.triangle .arm-right { left: 150px; top: 130px; width: 130px; height: 90px; justify-content: center; align-items: flex-end; padding-bottom: 20px; }
 
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; }
 .switch-label { border: 0; background: transparent; padding: 4px 2px; cursor: pointer; font: inherit; color: var(--muted); border-radius: 4px; }
