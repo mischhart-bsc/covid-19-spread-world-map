@@ -145,6 +145,19 @@ class ProjectTest(unittest.TestCase):
             self.assertEqual(new_key is None, key is not None and key[-1] == names)
             key = new_key or key
 
+    def test_focus_centres_on_the_main_landmass(self):
+        ex = self.explorer
+        view = lambda name: ex.country_view[ex.iso_of[name]]
+        for name, lat, lon, zoom in [("Norway", (57, 72), (4, 32), 3), ("France", (41, 52), (-5, 10), 5),
+                                     ("United States of America", (28, 48), (-110, -85), 2),
+                                     ("Switzerland", (45, 48), (6, 11), 10)]:
+            with self.subTest(name):
+                v = view(name)
+                self.assertTrue(lat[0] < v["lat"] < lat[1] and lon[0] < v["lon"] < lon[1] and v["scale"] > zoom, v)
+        self.assertLess(view("Indonesia")["scale"], 5)  # an island state keeps all its main islands in view
+        for v in ex.country_view.values():
+            self.assertLessEqual(abs(v["lat"]), 90 * (1 - 1 / v["scale"]) + 1e-9)
+
     def test_play(self):
         from app.callbacks import play_button
 

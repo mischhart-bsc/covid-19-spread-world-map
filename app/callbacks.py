@@ -44,6 +44,8 @@ def register(app, ex):
         Output("slider", "value", allow_duplicate=True), Output("ticker", "disabled", allow_duplicate=True),
         Input("ticker", "n_intervals"), State("slider", "value"), State("slider", "max"), State("view-level", "data"),
         State("play-steps", "data"), State("time-labels", "data"), prevent_initial_call=True)
+    app.clientside_callback(ClientsideFunction(namespace="controls", function_name="keepCentred"),
+                            Output("map-centre", "data"), Input("map", "relayoutData"), prevent_initial_call=True)
     # Moving the dashed line is much cheaper than sending and redrawing the timeline.
     app.clientside_callback(
         ClientsideFunction(namespace="controls", function_name="cursor"),

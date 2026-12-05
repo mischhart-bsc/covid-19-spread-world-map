@@ -71,6 +71,7 @@ def explorer(ex):
         dcc.Store(id="cursor-at"),
         dcc.Store(id="map-frame"),  # values of the current time step, painted by the browser
         dcc.Store(id="painted"),
+        dcc.Store(id="map-centre"),
         dcc.Store(id="play-steps", data=PLAY_STEP),
         html.Div([
             control("Focus country (or click the map)", dcc.Dropdown(id="country", options=ex.countries, placeholder="Select a country")),
@@ -86,7 +87,10 @@ def explorer(ex):
         ], className="playbar"),
         dcc.Interval(id="ticker", interval=PLAY_INTERVAL_MS, disabled=True),
         dcc.Graph(id="map", figure=ex.make_map("cases_per_100k", "month", last, None, "default", "linear"),
-                  className="map", config={"displaylogo": False, "scrollZoom": False}),
+                  className="map",
+                  # no pan or selection tools: the map is only turned and zoomed (see keepCentred in controls.js)
+                  config={"displaylogo": False, "scrollZoom": False,
+                          "modeBarButtonsToRemove": ["pan2d", "select2d", "lasso2d"]}),
         html.Div([
             control("Timeline", dcc.Dropdown(id="timeline-mode", options=[{"label": "World", "value": "global"},
                                                                          {"label": "Top 5 hotspots", "value": "top"}],

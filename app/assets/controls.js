@@ -57,6 +57,23 @@ window.dash_clientside = Object.assign({}, window.dash_clientside, {
       return frame.title;
     },
 
+    // Zooming out must not leave a focused or zoomed view off centre: the further out, the closer to the equator.
+    // (Dragging up and down is blocked altogether, see the end of this file.)
+    keepCentred: function (event) {
+      const map = document.querySelector("#map .js-plotly-plot");
+      const geo = map && map._fullLayout && map._fullLayout.geo;
+      if (!event || !geo || !Object.keys(event).some((key) => key.startsWith("geo."))) {
+        return window.dash_clientside.no_update;
+      }
+      const scale = Math.max(1, geo.projection.scale);  // zooming out further than the full view is not useful
+      const limit = 90 * (1 - 1 / scale);
+      const lat = Math.max(-limit, Math.min(limit, geo.center.lat));
+      if (Math.abs(lat - geo.center.lat) > 1e-6 || scale !== geo.projection.scale) {
+        window.Plotly.relayout(map, { "geo.center.lat": lat, "geo.projection.scale": scale });
+      }
+      return lat;
+    },
+
     // Move the timeline's cursor (its first shape) to the slider position. Only that SVG line is moved: even
     // Plotly.relayout rebuilds enough of the chart to cost over 100 ms.
     cursor: function (index, _figure, level, positions) {
@@ -84,3 +101,32 @@ window.dash_clientside = Object.assign({}, window.dash_clientside, {
     },
   },
 });
+
+// The map can only be turned east-west, never slid up or down. While a drag is in progress, the projection keeps its
+// vertical position; zoom buttons, the focus country and redraws are not affected. This relies on Plotly's internal
+// geo subplot, so check dragging after a Plotly upgrade.
+(function () {
+  let dragging = false;
+
+  function lockVertical(event) {
+    const map = event.target.closest && event.target.closest("#map .js-plotly-plot");
+    if (!map) return;
+    dragging = true;
+    const geo = map._fullLayout && map._fullLayout.geo;
+    const projection = geo && geo._subplot && geo._subplot.projection;
+    if (!projection || projection.verticalLock) return;
+    const translate = projection.translate;
+    projection.translate = function (value) {
+      if (value === undefined) return translate.call(projection);
+      return translate.call(projection, dragging ? [value[0], translate.call(projection)[1]] : value);
+    };
+    projection.verticalLock = true;
+  }
+
+  // capture phase: runs before Plotly's own drag handlers
+  for (const type of ["mousedown", "touchstart"]) document.addEventListener(type, lockVertical, true);
+  // released after Plotly has finished the drag
+  for (const type of ["mouseup", "touchend", "touchcancel"]) {
+    window.addEventListener(type, () => setTimeout(() => { dragging = false; }, 0), true);
+  }
+})();

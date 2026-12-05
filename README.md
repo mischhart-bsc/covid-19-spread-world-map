@@ -33,6 +33,7 @@ The page uses a dark grey theme; the cards with the static figures stay white.
 
 The selectors are real buttons, so they can be used with the keyboard. On narrow screens they stack vertically.
 
+- **Moving the map:** drag sideways to turn the world, and use + and − to zoom. Dragging never slides the map up or down; to look at a far northern or southern country, select it as focus country. The reset button restores the starting view.
 - **No data** is grey and shown as "no report" in the tooltip, never as zero.
 - The running month and year are marked as incomplete (the data end on 8 February 2026).
 - Hovering a country shows total and new cases, total and new deaths, and the per-100k values.

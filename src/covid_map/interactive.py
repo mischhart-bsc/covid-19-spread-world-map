@@ -14,6 +14,7 @@ from functools import lru_cache
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+import shapely
 from dash import Patch
 from plotly.colors import get_colorscale
 
@@ -78,6 +79,32 @@ def map_title(metric, ts, notes=()):
     return f"{title}<br><sup>{' · '.join(notes)}</sup>" if notes else title
 
 
+def main_landmass(geometry, gap=7.0):
+    """The largest part of a country together with every part reachable from it in steps of at most `gap` degrees.
+    Keeps island states together but leaves out remote territories (French Guiana, Bouvet Island, Hawaii, ...)."""
+    parts = np.array(getattr(geometry, "geoms", [geometry]), dtype=object)
+    centres = shapely.centroid(parts)
+    area = shapely.area(parts) * np.cos(np.radians(shapely.get_y(centres)))  # square degrees shrink towards the poles
+    tree = shapely.STRtree(parts)
+    keep = {int(np.argmax(area))}
+    todo = list(keep)
+    while todo:
+        for j in tree.query(parts[todo.pop()], predicate="dwithin", distance=gap).tolist():
+            if j not in keep:
+                keep.add(j)
+                todo.append(j)
+    return shapely.union_all(parts[sorted(keep)])
+
+
+def country_view(geometry):
+    """Where the map turns to and how far it zooms when a country is in focus."""
+    west, south, east, north = main_landmass(geometry).bounds
+    width, height = max(east - west, 1e-3), max(north - south, 1e-3)
+    scale = float(np.clip(min(300 / width, 150 / height) * 0.6, 1.0, 40.0))
+    limit = 90 * (1 - 1 / scale)  # same rule as in controls.js: never push the map off centre
+    return {"lon": float((west + east) / 2), "lat": float(np.clip((south + north) / 2, -limit, limit)), "scale": scale}
+
+
 class Explorer:
     def __init__(self, ds):
         self.end = ds.panel["date"].max()
@@ -109,13 +136,8 @@ class Explorer:
         # Colour ranges: shared per (level, metric) so that frames stay comparable; upper end = 99th percentile.
         self.color_max = {(lvl, m): float(np.nanpercentile(self.cube[lvl][m], 99)) for lvl in LEVELS for m in METRICS}
 
-        # Map view per country (centre and zoom derived from the bounding box)
-        bounds = ds.geo.set_index("iso3").geometry.bounds
-        self.country_view = {}
-        for iso, r in bounds.iterrows():
-            w, h = max(r.maxx - r.minx, 1e-3), max(r.maxy - r.miny, 1e-3)
-            self.country_view[iso] = {"lon": float((r.minx + r.maxx) / 2), "lat": float((r.miny + r.maxy) / 2),
-                                      "scale": float(np.clip(min(300 / w, 150 / h) * 0.6, 1.0, 40.0))}
+        # Map view per country (centre and zoom)
+        self.country_view = {iso: country_view(geometry) for iso, geometry in ds.geo.set_index("iso3").geometry.items()}
 
     # ---- time ---------------------------------------------------------------------------------
     def clamp(self, level, idx):
@@ -230,10 +252,12 @@ class Explorer:
             v = self.country_view[iso]
             p["data"][1]["locations"], p["data"][1]["z"] = [iso], [1]
             p["layout"]["geo"]["center"] = {"lon": v["lon"], "lat": v["lat"]}
+            p["layout"]["geo"]["projection"]["rotation"] = {"lon": v["lon"]}  # turn the world instead of sliding it
             p["layout"]["geo"]["projection"]["scale"] = v["scale"]
         else:
             p["data"][1]["locations"], p["data"][1]["z"] = [], []
             p["layout"]["geo"]["center"] = {"lon": 0, "lat": 0}
+            p["layout"]["geo"]["projection"]["rotation"] = {"lon": 0}
             p["layout"]["geo"]["projection"]["scale"] = 1
         return p
 
