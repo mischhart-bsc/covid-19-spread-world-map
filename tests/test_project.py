@@ -31,7 +31,11 @@ class ProjectTest(unittest.TestCase):
         b = self.ds.borders
         swiss = set(b.loc[b.a == "CHE", "b"]) | set(b.loc[b.b == "CHE", "a"])
         self.assertEqual(swiss, {"AUT", "DEU", "FRA", "ITA", "LIE"})
-        self.assertEqual(len(b), 327)
+        self.assertEqual(len(b), 318)
+        neighbours = lambda iso: set(b.loc[b.a == iso, "b"]) | set(b.loc[b.b == iso, "a"])
+        self.assertEqual(neighbours("GBR"), {"IRL"})              # land borders only, no sea links
+        self.assertNotIn("BRA", neighbours("FRA"))                # French Guiana is reported separately
+        self.assertEqual(neighbours("SOM"), {"DJI", "ETH", "KEN"})  # including Somaliland
 
     def test_flows_are_non_negative_and_add_up(self):
         month = self.ds.time_data["month"]

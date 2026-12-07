@@ -14,12 +14,12 @@ from functools import lru_cache
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-import shapely
 from dash import Patch
 from plotly.colors import get_colorscale
 
 from .config import (COLOR_MODES, COVID_EVENTS, HOVER_ROWS, INK, LEVELS, METRICS, MIN_POP_HOTSPOT, OCEAN, WEB_FOCUS,
                      WEB_GRID, WEB_HOTSPOTS, WEB_INK, WEB_MUTED, WEB_PANEL)
+from .geometry import main_landmass
 from .style import fmt_big
 
 CLEAR = "rgba(0,0,0,0)"  # charts sit directly on the grey page
@@ -77,23 +77,6 @@ def map_title(metric, ts, notes=()):
     """Short first line (fits a phone); remarks go into a small second line."""
     title = f"{METRICS[metric]['label']} · {ts}"
     return f"{title}<br><sup>{' · '.join(notes)}</sup>" if notes else title
-
-
-def main_landmass(geometry, gap=7.0):
-    """The largest part of a country together with every part reachable from it in steps of at most `gap` degrees.
-    Keeps island states together but leaves out remote territories (French Guiana, Bouvet Island, Hawaii, ...)."""
-    parts = np.array(getattr(geometry, "geoms", [geometry]), dtype=object)
-    centres = shapely.centroid(parts)
-    area = shapely.area(parts) * np.cos(np.radians(shapely.get_y(centres)))  # square degrees shrink towards the poles
-    tree = shapely.STRtree(parts)
-    keep = {int(np.argmax(area))}
-    todo = list(keep)
-    while todo:
-        for j in tree.query(parts[todo.pop()], predicate="dwithin", distance=gap).tolist():
-            if j not in keep:
-                keep.add(j)
-                todo.append(j)
-    return shapely.union_all(parts[sorted(keep)])
 
 
 def country_view(geometry):

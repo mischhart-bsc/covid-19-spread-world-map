@@ -41,9 +41,10 @@ def story(f):
             dict(file="fig5_borders", alt="Observed arrival order compared with shuffled orders, and lag behind neighbours",
                  read="Left: the observed share of countries with an earlier-infected neighbour against 2,000 random orders. "
                       "Right: days between a country's first cases and those of its earliest neighbour.",
-                 finding=f"Observed {f['obs']:.0%} against {f['null_mean']:.0%} by chance (p = {f['p_value']:.2f}). "
-                         "The order of first detection is hardly explained by borders.",
-                 limit="First reported cases also measure testing capacity and air travel, not only infection."),
+                 finding=f"Observed {f['obs']:.0%} against {f['null_mean']:.0%} by chance (p = {f['p_value']:.3f}). "
+                         "Borders play a small, only just detectable role in the order of first detection.",
+                 limit="First reported cases also measure testing capacity and air travel. The result is fragile: it depends "
+                       "on which countries count as neighbours."),
             dict(file="fig6_moran", alt="Moran's I of weekly incidence above the band expected by chance",
                  read="Moran's I measures whether neighbours have similar incidence. The grey band is what chance would produce.",
                  finding=f"The line lies above the band in {f['moran_share']:.0%} of weeks: neighbours experience similar waves.",
@@ -72,7 +73,7 @@ METHODS = """
 - The play button advances one month or year per step, and one week per step in the day view.
 - Rates are per 100,000 inhabitants (World Bank population, Natural Earth estimates where missing). World rates are population-weighted.
 - Hotspot rankings include only countries with at least one million inhabitants unless you switch this off.
-- Neighbours are land borders. Static figures are fixed views and do not follow the controls above.
+- Neighbours are countries whose Natural Earth outlines touch on their main landmass (land borders only). Static figures are fixed views and do not follow the controls above.
 
 ### Limitations
 - Reported cases depend on testing; reported deaths are more stable but delayed and incomplete.

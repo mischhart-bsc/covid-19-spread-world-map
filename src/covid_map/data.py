@@ -1,5 +1,4 @@
 """Loading, harmonising and aggregating the WHO, World Bank and Natural Earth data."""
-import json
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,6 +6,7 @@ import pandas as pd
 import geopandas as gpd
 
 from .config import DATA
+from .geometry import land_borders
 
 
 def aggregate(df: pd.DataFrame, level: str) -> pd.DataFrame:
@@ -142,37 +142,9 @@ def load_dataset(verbose: bool = False) -> SimpleNamespace:
     for lvl, d in time_data.items():
         log(f"{lvl:>5}: {len(d):>7,} rows, {d['time'].nunique():>5,} periods")
 
-    # ---- land borders
-    with open(DATA / "country_adj_fullname.json", encoding="utf8") as f:
-        adjacency = json.load(f)
-
-    # Name lookup from all Natural Earth name columns; earlier columns win.
-    world_ids = world.assign(iso3=world["ISO_A3_EH"].where(world["ISO_A2_EH"] != "XK", "XKX"))
-    world_ids = world_ids[world_ids["iso3"].isin(geo["iso3"])]
-    NAME_TO_ISO3 = {}
-    for col in ["NAME_LONG", "NAME", "ADMIN"]:  # ADMIN is written last and therefore has priority
-        NAME_TO_ISO3.update(dict(zip(world_ids[col], world_ids["iso3"])))
-    NAME_TO_ISO3.update({  # historical or alternative spellings used in the adjacency file
-        "Antigua & Barbuda": "ATG", "Macedonia": "MKD", "St. Lucia": "LCA",
-        "St. Vincent and the Grenadines": "VCT", "Swaziland": "SWZ",
-    })
-
-    names = set(adjacency) | {n for v in adjacency.values() for n in v}
-    unmatched = sorted(n for n in names if n not in NAME_TO_ISO3)
-    log("Names without a modern country:", unmatched)
-
-    pairs = {
-        tuple(sorted((NAME_TO_ISO3[a], NAME_TO_ISO3[b])))
-        for a, nbrs in adjacency.items() for b in nbrs
-        if a in NAME_TO_ISO3 and b in NAME_TO_ISO3 and NAME_TO_ISO3[a] != NAME_TO_ISO3[b]
-    }
-    borders = pd.DataFrame(sorted(pairs), columns=["a", "b"])
-
-    directed = {(NAME_TO_ISO3[a], NAME_TO_ISO3[b]) for a, n in adjacency.items() for b in n
-                if a in NAME_TO_ISO3 and b in NAME_TO_ISO3}
-    asym = sum((b, a) not in directed for a, b in directed)
-    log(f"{len(borders)} land borders between {len(set(borders.a) | set(borders.b))} countries; "
-          f"{asym} of {len(directed)} directed entries had no mirror and were symmetrised")
+    # ---- land borders, computed from the country outlines
+    borders = land_borders(world, set(panel["iso3"]))
+    log(f"{len(borders)} land borders between {len(set(borders.a) | set(borders.b))} countries")
 
     # Sanity check against well-known facts.
     nb_of = lambda iso: sorted(set(borders.loc[borders.a == iso, "b"]) | set(borders.loc[borders.b == iso, "a"]))

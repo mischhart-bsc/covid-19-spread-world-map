@@ -48,12 +48,13 @@ New cases per 100,000 in January 2022, with the five hotspot countries of that m
 
 ## Data
 
-| Dataset | Used for |
-|---|---|
-| [WHO COVID-19 global daily data](https://data.who.int/dashboards/covid19/data) | New and cumulative cases and deaths per country and day (534,720 rows, 239 country codes, 2020-01-04 to 2026-02-08). |
-| [World Bank total population (SP.POP.TOTL)](https://data.worldbank.org/indicator/SP.POP.TOTL) | Population per country and year, to compute cases and deaths per 100,000 inhabitants. |
-| [Natural Earth, 1:10m Admin 0 countries](https://www.naturalearthdata.com/) | Country list with ISO codes, used to match the WHO data to the map. |
-| `data/country_adj_fullname.json` | Lists of neighbouring countries by name, used for the border analysis (arrival order and Moran's I). |
+| File in `data/` | Source | Used for | Terms |
+|---|---|---|---|
+| `WHO-COVID-19-global-daily-data.csv` | World Health Organization, [WHO COVID-19 dashboard data](https://data.who.int/dashboards/covid19/data) | New and cumulative cases and deaths per country and day (534,720 rows, 2020-01-04 to 2026-02-08). | CC BY 4.0 with WHO's additional terms |
+| `API_SP.POP.TOTL_DS2_en_csv_v2_61/` | World Bank, World Development Indicators, [total population (SP.POP.TOTL)](https://data.worldbank.org/indicator/SP.POP.TOTL), last updated 2026-02-24 | Population per country and year, for values per 100,000 inhabitants. | [CC BY 4.0](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets) (the World Bank's default) |
+| `ne_10m_admin_0_countries/` | [Natural Earth](https://www.naturalearthdata.com/), 1:10m Admin 0 countries, version 5.1.1 | Country codes and outlines. | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/) |
+
+The neighbouring countries used in the border analysis are not a separate dataset: they are calculated from the Natural Earth outlines.
 
 **Not included:** the repository holds no data on vaccinations, testing, hospitalisations or variants. The project therefore cannot say how these relate to cases and deaths.
 
@@ -65,7 +66,7 @@ New cases per 100,000 in January 2022, with the five hotspot countries of that m
 - **Population:** World Bank values are matched per country and year, with the last known year carried forward. Where the World Bank has no value (for example Taiwan), the Natural Earth estimate is used. Seven territories without any population are excluded from per-100k values.
 - **No data is not zero:** A week, month or year without any WHO report is `NaN`, so non-reporting countries turn grey instead of looking healthy.
 - **World curve:** Global per-100k values are population-weighted, not a sum of country rates.
-- **Neighbours:** Country names from the adjacency file are matched to ISO-3 codes through Natural Earth names, every unmatched name is reported, and the result is checked against known facts (for example the neighbours of Switzerland).
+- **Neighbours:** Two countries are neighbours if their Natural Earth outlines touch on their main landmass (318 land borders). Remote territories are left out, Somaliland counts as Somalia, and the result is checked against known facts (for example the neighbours of Switzerland).
 - **Performance:** The data is aggregated once per time resolution and kept as time-by-country matrices, so a frame or a country curve is a single array slice. Hover texts are formatted only for the frames shown. A time step sends only new map values: the browser repaints the countries and moves the timeline cursor without redrawing either chart, and the curves are rebuilt only when they change. Playback advances every half second and waits if the map is not drawn yet.
 - **Colour range:** The colour scale of each metric ends at the 99th percentile, so a few extreme values do not wash out the rest of the map.
 
@@ -78,7 +79,7 @@ New cases per 100,000 in January 2022, with the five hotspot countries of that m
 | <img src="app/assets/figures/fig3_map_snapshots.png" alt="Six map snapshots of weekly incidence"> | <img src="app/assets/figures/fig4_peak_matrix.png" alt="Heat map of weekly incidence per country, sorted by peak week"> |
 | **Fig. 3** Small multiples of maps with shared, log-spaced classes. | **Fig. 4** Reordered matrix: countries sorted by peak week. Omicron forms one vertical block. |
 | <img src="app/assets/figures/fig6_moran.png" alt="Moran's I over time"> | <img src="app/assets/figures/fig8_cases_deaths.png" alt="Cases versus deaths per 100k"> |
-| **Fig. 6** Neighbouring countries have similar incidence (Moran's I far above the random band in 87 % of weeks), although the date of first detection is hardly explained by land borders (p ≈ 0.1). | **Fig. 8** Reported cases and deaths per 100k with population as bubble area; crude fatality ratios mostly reflect testing and reporting. |
+| **Fig. 6** Neighbouring countries have similar incidence (Moran's I above the random band in 89 % of weeks). The date of first detection depends only weakly on land borders (79 % against 74 % by chance, p = 0.035). | **Fig. 8** Reported cases and deaths per 100k with population as bubble area; crude fatality ratios mostly reflect testing and reporting. |
 
 ## Run it yourself
 
@@ -114,4 +115,8 @@ jupyter notebook notebooks/analysis.ipynb
 
 ## Credits
 
-Data from the World Health Organization, the World Bank and Natural Earth. Please check the terms of use of each source before reusing the data.
+- COVID-19 data: World Health Organization, data.who.int (CC BY 4.0). WHO does not endorse this project.
+- Population: The World Bank, World Development Indicators (CC BY 4.0).
+- Map: Made with Natural Earth.
+
+See the [data table](#data) for the terms of each source.

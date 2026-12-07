@@ -111,7 +111,9 @@ def peak_matrix(ds):
 def border_arrival(arrival):
     obs, null, lag = arrival['obs'], arrival['null'], arrival['lag']
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.6), gridspec_kw={"width_ratios": [1, 1]})
-    ax1.hist(null * 100, bins=np.arange(66, 84, 0.6), color="#c8ccd2")
+    step = 100 / arrival['has_nb'].sum()  # shares move in steps of one country: one bin per step
+    bins = np.arange(null.min() * 100 - step / 2, max(null.max(), obs) * 100 + step, step)
+    ax1.hist(null * 100, bins=bins, color="#c8ccd2")
     ax1.axvline(obs * 100, color=REGION_COLORS["AMR"], lw=2)
     ax1.annotate(f"observed {obs * 100:.0f}%", (obs * 100, ax1.get_ylim()[1] * 0.9), xytext=(-6, 0), textcoords="offset points",
                  ha="right", color=REGION_COLORS["AMR"], fontsize=8)
