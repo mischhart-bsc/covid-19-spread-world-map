@@ -204,7 +204,7 @@ class Explorer:
                 locations=self.iso, z=self.frame_z(metric, level, idx, scale), locationmode="ISO-3",
                 colorscale=colorscale_for(metric, color_mode), zmin=cb["zmin"], zmax=cb["zmax"],
                 customdata=self.hover(level, idx), hovertemplate="%{customdata[1]}<extra></extra>",
-                marker=dict(line=dict(color="white", width=0.3)),
+                marker=dict(line=dict(color="black", width=0.4)),
                 # vertical legend right of the map: lowest value at the bottom, rising upwards
                 colorbar=dict(title=dict(text=METRICS[metric]["label"], side="right"), tickvals=cb["tickvals"],
                               ticktext=cb["ticktext"], orientation="v", thickness=12, len=0.9, x=1, xanchor="left",
@@ -220,7 +220,7 @@ class Explorer:
             margin=dict(l=0, r=110, t=50, b=10), paper_bgcolor=CLEAR, font=dict(color=WEB_INK),  # r: legend + toolbar
             modebar=dict(orientation="v", bgcolor=CLEAR, color=WEB_MUTED, activecolor=WEB_INK),
             uirevision=str(country or "world"),
-            geo=dict(showframe=False, showcoastlines=False, showcountries=True, countrycolor="white",
+            geo=dict(showframe=False, showcoastlines=False, showcountries=True, countrycolor="black", countrywidth=0.4,
                      showocean=True, oceancolor=OCEAN, showland=True, landcolor=NO_DATA,
                      projection_type="natural earth", bgcolor=CLEAR),
         )
