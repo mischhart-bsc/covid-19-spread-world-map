@@ -18,7 +18,7 @@ The page has five sections: **Overview** (purpose and headline numbers), **Explo
 
 ## Controls
 
-The page uses a dark grey theme; the cards with the static figures stay white.
+The page uses a dark grey theme; the cards with the static figures stay white. On the map, countries have black borders on a blue ocean, and the colour legend stands to the right, with zero at the bottom.
 
 | Control | Shape | What it does |
 |---|---|---|
@@ -26,7 +26,7 @@ The page uses a dark grey theme; the cards with the static figures stay white.
 | **per 100k / total** | Two-position slider under the cross | Appears for the two cumulative measures. New cases and deaths are always per 100,000 inhabitants. Together this gives six metrics. |
 | **Time resolution** | Triangle | Day, month or year. Flows (new cases, new deaths) are the difference between two period ends of the cumulative series, totals take the value at the end of the period. |
 | **Colour vision** | Cross with a centre | Deuteranopia, protanopia, tritanopia or monochrome palettes. The centre (the starting position) is the default palette. |
-| **Focus country** | Dropdown | Select a country here or click it on the map. The map zooms to it, outlines it and adds its curve to the timeline. |
+| **Focus country** | Dropdown | Select a country here or click it on the map. The world turns to its main landmass (remote territories such as French Guiana are ignored), zooms in, outlines it and adds its curve to the timeline. |
 | **Scale** | Two-position slider | Linear (default, colour range ends at the 99th percentile) or logarithmic, for the map and the timeline. |
 | **Play** | Button next to the time slider | Steps through time: one month or year per step, one week per step in the day view. Playing from the last date starts at the beginning. |
 | **Timeline** | Dropdown and checkbox | Population-weighted world curve or the five hotspot countries of the selected moment. Clicking a point jumps to that date. By default only countries with at least one million inhabitants are ranked. |
@@ -34,7 +34,7 @@ The page uses a dark grey theme; the cards with the static figures stay white.
 The selectors are real buttons, so they can be used with the keyboard. On narrow screens they stack vertically.
 
 - **Moving the map:** drag sideways to turn the world, and use + and − to zoom. Dragging never slides the map up or down; to look at a far northern or southern country, select it as focus country. The reset button restores the starting view.
-- **No data** is grey and shown as "no report" in the tooltip, never as zero.
+- **No data** is grey (also the small block below zero in the legend) and shown as "no report" in the tooltip, never as zero.
 - The running month and year are marked as incomplete (the data end on 8 February 2026).
 - Hovering a country shows total and new cases, total and new deaths, and the per-100k values.
 - Six milestones are marked on the timeline, from the WHO emergency in January 2020 to its end in May 2023.
@@ -61,7 +61,7 @@ The neighbouring countries used in the border analysis are not a separate datase
 ## Data preparation
 
 - **Audit first:** From late 2023 almost all countries report only weekly or not at all, and the raw file contains negative corrections. The notebook shows this explicitly and derives all flows from the cumulative series, made monotone with a running maximum.
-- **ISO codes:** The WHO file uses ISO-2 codes, the map uses ISO-3. The notebook translates them through Natural Earth's repaired `*_EH` code columns, which already fix France and Norway, and adds a few manual entries for Kosovo and overseas territories. Namibia's code "NA" is protected from being read as a missing value.
+- **ISO codes:** The WHO file uses ISO-2 codes, the map uses ISO-3. `src/covid_map/data.py` translates them through Natural Earth's repaired `*_EH` code columns, which already fix France and Norway, and adds a few manual entries for Kosovo and overseas territories. Namibia's code "NA" is protected from being read as a missing value.
 - **Non-country entries:** International conveyances (for example the Diamond Princess) have no map geometry and are left out.
 - **Population:** World Bank values are matched per country and year, with the last known year carried forward. Where the World Bank has no value (for example Taiwan), the Natural Earth estimate is used. Seven territories without any population are excluded from per-100k values.
 - **No data is not zero:** A week, month or year without any WHO report is `NaN`, so non-reporting countries turn grey instead of looking healthy.
@@ -90,7 +90,14 @@ pip install -r requirements.txt
 python -m app.main
 ```
 
-Then open <http://127.0.0.1:8049>. Set the environment variable `PORT` to use another port.
+Then open <http://127.0.0.1:8049> (the start takes a moment, because the data is prepared first). Set the environment variable `PORT` to use another port.
+
+With conda, create and activate the environment instead of using pip:
+
+```bash
+conda env create -f environment.yml
+conda activate ivi_env
+```
 
 ```bash
 python scripts/build_figures.py          # after data or figure changes: rebuild the static plots
@@ -102,7 +109,7 @@ jupyter notebook notebooks/analysis.ipynb
 
 ```
 .
-├── src/covid_map/        # data preparation, analysis, static and interactive figures
+├── src/covid_map/        # data preparation, country geometry, analysis, static and interactive figures
 ├── app/                  # website: layout, callbacks, texts, assets (CSS and static plots)
 ├── scripts/              # build_figures.py
 ├── notebooks/            # analysis.ipynb, the explained analysis
@@ -119,4 +126,4 @@ jupyter notebook notebooks/analysis.ipynb
 - Population: The World Bank, World Development Indicators (CC BY 4.0).
 - Map: Made with Natural Earth.
 
-See the [data table](#data) for the terms of each source.
+See the [data table](#data) for the terms of each source. These terms cover the data only; the repository has no licence file for the code yet.
