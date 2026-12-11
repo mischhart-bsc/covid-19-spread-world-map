@@ -130,4 +130,4 @@ jupyter notebook notebooks/analysis.ipynb
 
 The WHO and World Bank data were changed for this project (see [Data preparation](#data-preparation)). WHO does not endorse this project and is not affiliated with it.
 
-See the [data table](#data) for the terms of each source, and [docs/REFERENCES.md](docs/REFERENCES.md) for the literature behind the design. These terms cover the data only; the repository has no licence file for the code yet.
+See the [data table](#data) for the terms of each source, [docs/DESIGN.md](docs/DESIGN.md) for the design framework, and [docs/REFERENCES.md](docs/REFERENCES.md) for the literature behind it. These terms cover the data only; the repository has no licence file for the code yet.
