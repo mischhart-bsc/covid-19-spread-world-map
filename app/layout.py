@@ -127,5 +127,11 @@ def build_layout(ex, numbers, findings, asset_url):
             section("regions", "Regions", [html.Div([figure_card(i, src(i)) for i in content.regions(findings)], className="cards")]),
             section("methods", "Methods", [dcc.Markdown(content.METHODS, link_target="_blank", className="methods")]),
         ]),
-        html.Footer("Data: WHO, World Bank, Natural Earth. Cases depend strongly on testing and reporting."),
+        html.Footer([
+            "Data: WHO and World Bank (",
+            html.A("CC BY 4.0", href="https://creativecommons.org/licenses/by/4.0/", target="_blank"),
+            ", processed for this project), Natural Earth. WHO does not endorse this project. "
+            "Cases depend strongly on testing and reporting. ",
+            html.A("Sources and terms", href="#methods"),
+        ]),
     ])

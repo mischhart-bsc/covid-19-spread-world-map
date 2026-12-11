@@ -50,7 +50,7 @@ New cases per 100,000 in January 2022, with the five hotspot countries of that m
 
 | File in `data/` | Source | Used for | Terms |
 |---|---|---|---|
-| `WHO-COVID-19-global-daily-data.csv` | World Health Organization, [WHO COVID-19 dashboard data](https://data.who.int/dashboards/covid19/data) | New and cumulative cases and deaths per country and day (534,720 rows, 2020-01-04 to 2026-02-08). | CC BY 4.0 with WHO's additional terms |
+| `WHO-COVID-19-global-daily-data.csv` | World Health Organization, [WHO COVID-19 dashboard data](https://data.who.int/dashboards/covid19/data) | New and cumulative cases and deaths per country and day (534,720 rows, 2020-01-04 to 2026-02-08). | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with [WHO's additional terms](https://data.who.int/about/data/terms-and-conditions) |
 | `API_SP.POP.TOTL_DS2_en_csv_v2_61/` | World Bank, World Development Indicators, [total population (SP.POP.TOTL)](https://data.worldbank.org/indicator/SP.POP.TOTL), last updated 2026-02-24 | Population per country and year, for values per 100,000 inhabitants. | [CC BY 4.0](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets) (the World Bank's default) |
 | `ne_10m_admin_0_countries/` | [Natural Earth](https://www.naturalearthdata.com/), 1:10m Admin 0 countries, version 5.1.1 | Country codes and outlines. | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/) |
 
@@ -115,6 +115,8 @@ jupyter notebook notebooks/analysis.ipynb
 ├── notebooks/            # analysis.ipynb, the explained analysis
 ├── tests/
 ├── screenshots/          # README images of the explorer
+├── docs/                 # references and usability study material
+├── presentation/         # pitch slides
 ├── data/
 ├── requirements.txt
 └── environment.yml
@@ -122,8 +124,10 @@ jupyter notebook notebooks/analysis.ipynb
 
 ## Credits
 
-- COVID-19 data: World Health Organization, data.who.int (CC BY 4.0). WHO does not endorse this project.
-- Population: The World Bank, World Development Indicators (CC BY 4.0).
+- COVID-19 data: World Health Organization 2023 data.who.int, WHO Coronavirus (COVID-19) dashboard > More resources [Dashboard]. <https://data.who.int/dashboards/covid19/more-resources>. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with [WHO's additional terms](https://data.who.int/about/data/terms-and-conditions).
+- Population: The World Bank, World Development Indicators ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - Map: Made with Natural Earth.
 
-See the [data table](#data) for the terms of each source. These terms cover the data only; the repository has no licence file for the code yet.
+The WHO and World Bank data were changed for this project (see [Data preparation](#data-preparation)). WHO does not endorse this project and is not affiliated with it.
+
+See the [data table](#data) for the terms of each source, and [docs/REFERENCES.md](docs/REFERENCES.md) for the literature behind the design. These terms cover the data only; the repository has no licence file for the code yet.

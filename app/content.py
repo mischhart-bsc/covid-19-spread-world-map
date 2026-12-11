@@ -88,12 +88,14 @@ METHODS = """
 - **p-value:** probability of a result at least this extreme if the order were random.
 
 ### Sources and terms
-- [WHO COVID-19 data](https://data.who.int/dashboards/covid19/data), data up to 8 February 2026
-- [World Bank, total population (SP.POP.TOTL)](https://data.worldbank.org/indicator/SP.POP.TOTL)
-- [Natural Earth, Admin 0 countries](https://www.naturalearthdata.com/)
+- COVID-19 data: [WHO COVID-19 dashboard](https://data.who.int/dashboards/covid19/data), data up to 8 February 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with [WHO's additional terms](https://data.who.int/about/data/terms-and-conditions)
+- Population: [World Bank, total population (SP.POP.TOTL)](https://data.worldbank.org/indicator/SP.POP.TOTL), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Country outlines: [Natural Earth, Admin 0 countries](https://www.naturalearthdata.com/), public domain
 
-Each source has its own terms of use; check them before reusing the data.
+WHO citation: World Health Organization 2023 data.who.int, WHO Coronavirus (COVID-19) dashboard > More resources \\[Dashboard\\]. <https://data.who.int/dashboards/covid19/more-resources>
+
+The data were changed for this project as described above (derived daily flows, aggregation over time, rates per 100,000). WHO does not endorse this project and is not affiliated with it.
 
 ### How to cite
-Hartmann, M. (2026). *COVID-19 spread world map* [interactive dashboard and analysis].
+Hartmann, M. (2026). *COVID-19 spread world map* \\[interactive dashboard and analysis\\].
 """
