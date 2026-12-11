@@ -75,6 +75,15 @@ class ProjectTest(unittest.TestCase):
         last = self.ds.panel.sort_values("date").groupby("iso3")["total_cases"].last().sum()
         self.assertEqual(year["new_cases"].sum(), last)
 
+    def test_without_hover_info_only_the_country_name_is_shown(self):
+        ex = self.explorer
+        view = ("cases_per_100k", None, "default", "month", "linear", 3)
+        _, _, key = ex.map_update(None, *view)
+        patch, _, new_key = ex.map_update(key, *view, details=False)
+        self.assertIsNotNone(new_key)  # switching the box rebuilds the hover text
+        changes = {tuple(op["location"]): op["params"].get("value") for op in patch.to_plotly_json()["operations"]}
+        self.assertEqual(changes[("data", 0, "hovertemplate")], "%{customdata[0]}<extra></extra>")
+
     def test_changing_the_time_resolution_keeps_the_date(self):
         ex = self.explorer
         for old, label, new, expected in (("month", "2021-02", "day", "2021-02-01"),

@@ -95,6 +95,12 @@ window.dash_clientside = Object.assign({}, window.dash_clientside, {
       return at;
     },
 
+    // Switch the box that follows the mouse over the map between all values and the country name only.
+    hoverInfo: function (clicks) {
+      const on = clicks % 2 === 0;
+      return [on, "Hover info: " + (on ? "on" : "off")];
+    },
+
     dateLabel: function (index, level, labels) {
       const points = labels[level];
       return points[Math.min(index || 0, points.length - 1)];

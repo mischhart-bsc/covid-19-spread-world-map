@@ -57,15 +57,21 @@ def register(app, ex):
         ClientsideFunction(namespace="controls", function_name="dateLabel"),
         Output("date-label", "children"), Input("slider", "value"), Input("view-level", "data"), State("time-labels", "data"))
 
+    app.clientside_callback(
+        ClientsideFunction(namespace="controls", function_name="hoverInfo"),
+        Output("hover-details", "data"), Output("hover-toggle", "children"), Input("hover-toggle", "n_clicks"),
+        prevent_initial_call=True)
+
     @app.callback(Output("play", "children"), Input("ticker", "disabled"))
     def on_play_state(paused):
         return "▶ Play" if paused else "❚❚ Pause"
 
     @app.callback(Output("map", "figure"), Output("map-frame", "data"), Output("map-key", "data"),
                   Input("metric", "data"), Input("country", "value"), Input("color-mode", "data"),
-                  Input("view-level", "data"), Input("scale", "data"), Input("slider", "value"), State("map-key", "data"))
-    def on_map(metric, country, color_mode, level, scale, idx, previous):
-        update = ex.map_update(previous, metric, country, color_mode, level, scale, idx)
+                  Input("view-level", "data"), Input("scale", "data"), Input("slider", "value"),
+                  Input("hover-details", "data"), State("map-key", "data"))
+    def on_map(metric, country, color_mode, level, scale, idx, details, previous):
+        update = ex.map_update(previous, metric, country, color_mode, level, scale, idx, details)
         return tuple(no_update if part is None else part for part in update)
 
     app.clientside_callback(ClientsideFunction(namespace="controls", function_name="paint"),

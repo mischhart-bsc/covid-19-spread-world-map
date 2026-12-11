@@ -75,6 +75,9 @@ def explorer(ex):
         dcc.Store(id="play-steps", data=PLAY_STEP),
         html.Div([
             control("Focus country (or click the map)", dcc.Dropdown(id="country", options=ex.countries, placeholder="Select a country")),
+            html.Button("Hover info: on", id="hover-toggle", n_clicks=0, className="hover-toggle",
+                        title="Box that follows the mouse over the map: all values, or only the country name"),
+            dcc.Store(id="hover-details", data=True),
             html.Div([html.Label("Scale"), controls.switch("scale", ("linear", "Linear"), ("log", "Log"), "linear",
                                                            "Colour and axis scale: linear or logarithmic")],
                      className="scale-box"),

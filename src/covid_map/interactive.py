@@ -24,6 +24,8 @@ from .style import fmt_big
 
 CLEAR = "rgba(0,0,0,0)"  # charts sit directly on the grey page
 NO_DATA = "#d9dce1"      # same grey as the land
+# the box that follows the mouse: all values, or only the country name (customdata is [name, full text])
+HOVER_TEMPLATE = {True: "%{customdata[1]}<extra></extra>", False: "%{customdata[0]}<extra></extra>"}
 NO_DATA_SHARE = 0.02     # part of the colour scale reserved below zero
 HOVER_BOX = dict(bgcolor=WEB_PANEL, bordercolor=WEB_GRID, font=dict(color=WEB_INK))
 LOG_TICKS = {"rate": [0, 1, 10, 100, 1000, 10000, 100000], "count": [0, 10, 1e3, 1e5, 1e7]}
@@ -194,7 +196,7 @@ class Explorer:
             go.Choropleth(
                 locations=self.iso, z=self.frame_z(metric, level, idx, scale), locationmode="ISO-3",
                 colorscale=colorscale_for(metric, color_mode), zmin=cb["zmin"], zmax=cb["zmax"],
-                customdata=self.hover(level, idx), hovertemplate="%{customdata[1]}<extra></extra>",
+                customdata=self.hover(level, idx), hovertemplate=HOVER_TEMPLATE[True],
                 marker=dict(line=dict(color="black", width=0.4)),
                 # vertical legend right of the map: lowest value at the bottom, rising upwards
                 colorbar=dict(title=dict(text=METRICS[metric]["label"], side="right"), tickvals=cb["tickvals"],
@@ -223,7 +225,7 @@ class Explorer:
         return dict(z=self.frame_z(metric, level, idx, scale), customdata=self.hover(level, idx),
                     title=self.title_for(metric, level, self.time_points[level][idx], scale))
 
-    def map_patch(self, metric, country, color_mode, level, scale, idx):
+    def map_patch(self, metric, country, color_mode, level, scale, idx, details=True):
         """Changes to the existing map when more than the time changed. The countries themselves never change,
         so `locations` is not sent again."""
         frame = self.map_frame(metric, level, idx, scale)
@@ -231,6 +233,7 @@ class Explorer:
         p = Patch()
         t0 = p["data"][0]
         t0["z"], t0["customdata"] = frame["z"], frame["customdata"]
+        t0["hovertemplate"] = HOVER_TEMPLATE[details]
         p["layout"]["title"]["text"] = frame["title"]
         t0["colorscale"] = colorscale_for(metric, color_mode)
         t0["zmin"], t0["zmax"] = cb["zmin"], cb["zmax"]
@@ -252,12 +255,12 @@ class Explorer:
             p["layout"]["geo"]["projection"]["scale"] = 1
         return p
 
-    def map_update(self, previous_key, metric, country, color_mode, level, scale, idx):
+    def map_update(self, previous_key, metric, country, color_mode, level, scale, idx, details=True):
         """-> (patch, frame, new key): a patch and a key if the view changed, only a frame for a pure time step."""
-        key = [metric, country, color_mode, level, scale]
+        key = [metric, country, color_mode, level, scale, details]
         if key == previous_key:
             return None, self.map_frame(metric, level, idx, scale), None
-        return self.map_patch(metric, country, color_mode, level, scale, idx), None, key
+        return self.map_patch(metric, country, color_mode, level, scale, idx, details), None, key
 
     # ---- timeline -----------------------------------------------------------------------------
     def top_names(self, metric, level, idx, min_pop_only):
