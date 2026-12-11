@@ -75,6 +75,18 @@ class ProjectTest(unittest.TestCase):
         last = self.ds.panel.sort_values("date").groupby("iso3")["total_cases"].last().sum()
         self.assertEqual(year["new_cases"].sum(), last)
 
+    def test_changing_the_time_resolution_keeps_the_date(self):
+        ex = self.explorer
+        for old, label, new, expected in (("month", "2021-02", "day", "2021-02-01"),
+                                          ("day", "2021-02-15", "month", "2021-02"),
+                                          ("month", "2021-02", "year", "2021"),
+                                          ("year", "2021", "month", "2021-01"),
+                                          ("year", "2021", "day", "2021-01-01"),
+                                          ("month", "2020-01", "day", ex.time_points["day"][0])):
+            with self.subTest(old=old, label=label, new=new):
+                idx = ex.same_date(old, ex.time_points[old].index(label), new)
+                self.assertEqual(ex.time_points[new][idx], expected)
+
     def test_no_data_is_a_grey_step_that_zero_cannot_reach(self):
         ex = self.explorer
         level, metric = "month", "new_cases_per_100k"

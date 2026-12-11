@@ -133,6 +133,14 @@ class Explorer:
         ends = (times + pd.DateOffset(years=1)).clip(upper=self.end)
         return times + (ends - times) / 2
 
+    def same_date(self, old_level, idx, new_level):
+        """Slider position of the same date at another time resolution: the period containing it (day -> month),
+        or the first period inside it (month -> day)."""
+        old = self.date_label(old_level, idx)
+        new = self.time_points[new_level]
+        n = min(len(old), len(new[0]))  # "2021", "2021-02" or "2021-02-15": compare the common part
+        return next((i for i, label in enumerate(new) if label[:n] >= old[:n]), len(new) - 1)
+
     def date_label(self, level, idx):
         return self.time_points[level][self.clamp(level, idx)]
 

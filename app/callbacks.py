@@ -28,9 +28,11 @@ def register(app, ex):
 
     # "view-level" changes together with the slider range, so map and timeline are computed once, not twice.
     @app.callback(Output("slider", "max"), Output("slider", "value"), Output("slider", "marks"), Output("view-level", "data"),
-                  Output("ticker", "disabled", allow_duplicate=True), Input("level", "data"), prevent_initial_call=True)
-    def on_level(level):
-        return *ex.slider_range(level), level, True
+                  Output("ticker", "disabled", allow_duplicate=True), Input("level", "data"),
+                  State("view-level", "data"), State("slider", "value"), prevent_initial_call=True)
+    def on_level(level, old_level, idx):
+        maximum, _, marks = ex.slider_range(level)
+        return maximum, ex.same_date(old_level, idx, level), marks, level, True
 
     @app.callback(Output("ticker", "disabled"), Output("slider", "value", allow_duplicate=True), Input("play", "n_clicks"),
                   State("ticker", "disabled"), State("slider", "value"), State("slider", "max"), prevent_initial_call=True)

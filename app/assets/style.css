@@ -88,6 +88,14 @@ footer { max-width: 1240px; margin: 0 auto; padding: 18px 20px 32px; color: var(
 .wheel.at-right, .triangle.at-right { --fill: var(--right-fill); }
 .wheel.at-bottom { --fill: var(--bottom-fill); }
 
+/* colour vision cross: each option in the colour it is weak in (green, red, blue), monochrome in grey */
+#color-mode-dial {
+  --top-ink: #74c59d;    --top-fill: #4f9776;
+  --left-ink: #e6918a;   --left-fill: #b8625b;
+  --right-ink: #8bbad2;  --right-fill: #5b8ba3;
+  --bottom-ink: #b0b5be; --bottom-fill: #a4a9b2;
+}
+
 /* the plus: two rounded bars */
 .wheel .body::before, .wheel .body::after { content: ""; position: absolute; border-radius: 19px; background: var(--fill); transition: background 0.25s; }
 .wheel .body::before { left: 93px; top: 91px; width: 114px; height: 38px; }
