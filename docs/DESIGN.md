@@ -57,7 +57,7 @@ After exploring, fixed figures (Story, Regions) explain, and Methods states how 
 | Controls must be discoverable | Labelled selectors that show the active choice | Norman |
 | Answer quickly (0.1 s feels instant, 1 s keeps the flow) | Only changed values are redrawn; slider to map in 0.12–0.21 s | Nielsen |
 | Match the control to the choice | Cross for metric and colour vision, triangle for time step, switches for two-way choices | |
-| Prevent getting lost | The globe rotates east–west only; no scroll zoom | |
+| Prevent getting lost | The world map rotates east–west only; no scroll zoom | |
 
 The cross and triangle are unconventional. Whether people understand them is a **hypothesis**, not a proven strength.
 
