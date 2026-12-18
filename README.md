@@ -117,7 +117,9 @@ jupyter notebook notebooks/analysis.ipynb
 ├── screenshots/          # README images of the explorer
 ├── docs/                 # references and usability study material
 ├── presentation/         # pitch slides
+├── report/               # project report (docx and pdf)
 ├── data/
+├── AI_use.md             # declaration of AI use
 ├── requirements.txt
 └── environment.yml
 ```
